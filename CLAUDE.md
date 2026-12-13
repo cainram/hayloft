@@ -64,6 +64,7 @@ its library and cookies are real.
 
 - **No personal details, ever.** Never put anyone's name, email, addresses or
   machine names in any file, commit or pull request. This repository is public.
+  The one exception is the owner's credit at the bottom of Settings.
 - **Cookies are secrets.** They open the owner's YouTube account. Never commit,
   log or display them, and accept them only with the secret key.
 - **Gentle on YouTube.** Download one thing at a time, never like bulk

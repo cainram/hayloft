@@ -230,7 +230,7 @@ class OnThePage(test_albums.Pretend):
         self.assertEqual([item.title for item in self.found.tracks],
                          ["Second", "First!", "Third?", "Fourth"])
         self.assertEqual(self.found.tracks[0].artist, "A & B")
-        self.assertEqual(self.found.cover, b"picture")
+        self.assertEqual(albums.cover_of(self.found), b"picture")
         self.assertIn('value="1999"', self.post("/details", details=-1))
         self.assertEqual([item.title for item in self.found.tracks], ["First", "Second", "Third?"])
         self.post("/check")  # a late check doesn't undo that choice
@@ -240,10 +240,11 @@ class OnThePage(test_albums.Pretend):
     def test_skip(self):
         self.open_preview()
 
-        def skipped_meanwhile(edition):
+        def skipped_meanwhile(go_on, **question):
             self.assertIn("Check again", self.post("/skip"))
+            return self.ask(go_on, **question)
 
-        with mock.patch.object(musicbrainz, "cover", skipped_meanwhile):
+        with mock.patch.object(musicbrainz, "_ask", skipped_meanwhile):
             self.post("/check")
         self.assertIsNone(self.found.chosen)
         self.assertEqual([item.title for item in self.found.tracks], ["First", "Second", "Third?"])

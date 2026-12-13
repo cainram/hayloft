@@ -8,6 +8,7 @@ import logging
 import re
 import secrets
 import subprocess
+import threading
 import time
 import zipfile
 from collections import Counter, OrderedDict
@@ -91,8 +92,12 @@ class Preview:
     # YouTube's own details, kept while MusicBrainz's are used.
     original: "Preview | None" = None
     back: str = "/"  # the page it was opened from
-    # What Find already heard from MusicBrainz, so the first check needn't ask.
-    editions: list[musicbrainz.Edition] = field(default_factory=list)
+    late: bool = False  # the cover still has to be fetched, see cover_of()
+    # What Find read. YouTube wasn't asked for the cover then, and for one of its
+    # own albums not for the artist and year either.
+    skimmed: Listing | None = None
+    nameless: bool = False
+    fetching: threading.Lock = field(default_factory=threading.Lock)
     token: str = field(default_factory=lambda: secrets.token_urlsafe(12))
 
     @property
@@ -158,9 +163,12 @@ def listing(source: str, kind: str) -> Listing:
     return Listing(playlist, title, tracks, total, is_album, info, page)
 
 
-def read(source: str, kind: str, choice: str) -> Preview:
-    """Reads a playlist from YouTube without downloading it."""
-    held = listing(source, kind)
+def read(source: str, kind: str, choice: str, held: Listing | None = None) -> Preview:
+    """Reads a playlist from YouTube without downloading it.
+
+    The listing is given if it was read already.
+    """
+    held = held or listing(source, kind)
     tracks = held.tracks
     artist, year = main_artist(tracks), ""
     if held.is_album:
@@ -182,6 +190,31 @@ def read(source: str, kind: str, choice: str) -> Preview:
         sum(bool(track.problem) for track in tracks),
         found.music_videos,
     )
+    return _keep(found)
+
+
+def open_matched(held: Listing, choice: str, matches: list[musicbrainz.Match]) -> Preview:
+    """A preview of what Find read and matched. Asks nobody anything."""
+    found = Preview(
+        source=held.source,
+        kind="audio",
+        choice=choice,
+        title=held.title,
+        artist=main_artist(held.tracks),
+        year="",
+        cover=None,
+        tracks=held.tracks,
+        total=held.total,
+        matches=list(matches),
+        skimmed=held,
+        nameless=held.is_album,
+    )
+    use(found, 0)
+    log.info("Opened %s as %s - %s, matched already", held.source, found.artist, found.title)
+    return _keep(found)
+
+
+def _keep(found: Preview) -> Preview:
     _previews[found.token] = found
     while len(_previews) > 20:
         _previews.popitem(last=False)
@@ -201,10 +234,7 @@ def check(found: Preview, title: str, artist: str, year: str) -> None:
         return found.checks == mine
 
     start = time.monotonic()
-    known, found.editions = found.editions, []
-    matches = musicbrainz.best(musicbrainz.compare(found.tracks, known))
-    if not matches:
-        matches = musicbrainz.find(found.title, found.artist, found.tracks, wanted)
+    matches = musicbrainz.find(found.title, found.artist, found.tracks, wanted)
     if wanted():
         log.info(
             "MusicBrainz answered in %.0f s for %s - %s: %s",
@@ -218,7 +248,7 @@ def check(found: Preview, title: str, artist: str, year: str) -> None:
         )
         found.matches = matches
         if matches:
-            use(found, 0, wanted)
+            use(found, 0)
 
 
 def skip_check(found: Preview) -> None:
@@ -228,26 +258,41 @@ def skip_check(found: Preview) -> None:
         found.matches = []
 
 
-def use(
-    found: Preview, choice: int | None, wanted: Callable[[], bool] = lambda: True
-) -> None:
-    """Takes the details from one of the matches, or from YouTube again."""
+def use(found: Preview, choice: int | None) -> None:
+    """Takes the details from one of the matches, or from YouTube again.
+
+    The cover comes later, so that nobody has to wait for it.
+    """
     original = found.original or replace(found)
     if choice is None:
-        details = original
-        tracks = original.tracks
-        cover = original.cover
+        if original.nameless:
+            original.artist, original.year = _look_closer(original.tracks, original.artist)
+            original.nameless = found.nameless = False
+        details, tracks = original, original.tracks
     else:
-        match = found.matches[choice]
-        details = match.edition
-        tracks = _in_album_order(match)
-        cover = _musicbrainz_cover(details) or original.cover
-    if not wanted():
-        return  # skipped while the cover was being fetched
+        details = found.matches[choice].edition
+        tracks = _in_album_order(found.matches[choice])
     found.title, found.artist, found.year = details.title, details.artist, details.year
-    found.tracks, found.cover = tracks, cover
-    found.total = max(len(tracks), original.total)
+    found.tracks, found.total = tracks, max(len(tracks), original.total)
     found.chosen, found.original = choice, None if choice is None else original
+    found.cover = original.cover if choice is None else None
+    found.late = found.cover is None
+
+
+def cover_of(found: Preview) -> bytes | None:
+    """The preview's cover, fetched the first time it's needed."""
+    with found.fetching:
+        if not found.late:
+            return found.cover
+        choice, original = found.chosen, found.original or found
+        cover = None if choice is None else _musicbrainz_cover(found.matches[choice].edition)
+        if not cover and original.skimmed and not original.cover:
+            held = original.skimmed
+            original.cover = _cover(held.info, held.page if held.is_album else "")
+        cover = cover or original.cover
+        if found.chosen == choice:  # and not switched meanwhile
+            found.cover, found.late = cover, False
+        return cover
 
 
 def _in_album_order(match: musicbrainz.Match) -> list[Track]:
@@ -451,10 +496,11 @@ def add(found: Preview, title: str, artist: str, year: str) -> int:
         artist = year = ""
         folder = Path("Video", names.safe(title))
 
+    cover = cover_of(found)
     folder = free_folder(folder)
-    if found.cover:
+    if cover:
         (DOWNLOADS / folder).mkdir(parents=True)
-        (DOWNLOADS / folder / COVER).write_bytes(found.cover)
+        (DOWNLOADS / folder / COVER).write_bytes(cover)
     album = store.add_album(
         source=found.source,
         kind=found.kind,

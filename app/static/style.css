@@ -154,6 +154,9 @@ form.htmx-request .main .busy { display: inline; }
 .album { display: flex; align-items: flex-start; gap: 1.5rem; }
 .album > img { flex: none; width: 14rem; height: 14rem; border-radius: 0.5rem; object-fit: cover; background: var(--line); }
 .album > div { flex: 1; min-width: 0; }
+.album > .cover { flex: none; position: relative; display: grid; place-items: center; width: 14rem; height: 14rem; border-radius: 0.5rem; overflow: hidden; background: var(--page); }
+.cover p { margin: 0; }
+.cover img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
 .album h1 { margin: 0 0 0.25rem; font-size: 1.5rem; overflow-wrap: anywhere; }
 .names { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; grid-template-columns: 1fr 1fr 6rem; gap: 0.9rem; }
 .names:disabled { opacity: 0.6; }
