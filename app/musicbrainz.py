@@ -16,7 +16,7 @@ from urllib.parse import urlencode
 
 log = logging.getLogger("uvicorn.error")
 
-ADDRESS = "https://musicbrainz.org/ws/2/release"
+ADDRESS = "https://musicbrainz.org/ws/2"
 COVERS = "https://coverartarchive.org"
 NAME = "Hayloft ( https://github.com/cainram/hayloft )"
 
@@ -59,6 +59,22 @@ class Edition:
     official: bool
     has_cover: bool
     songs: list[Song]
+
+
+@dataclass(frozen=True)
+class Artist:
+    id: str
+    name: str
+    about: str  # such as "jazz double bassist"; tells namesakes apart
+
+
+@dataclass(frozen=True)
+class Album:
+    """An album itself, whatever its editions."""
+
+    id: str
+    title: str
+    year: str
 
 
 @dataclass
@@ -188,17 +204,46 @@ def find(
     return best(matches)
 
 
-def editions(
-    title: str, artist: str, wanted: Callable[[], bool] = lambda: True
-) -> list[Edition]:
-    """The editions of an album that is known only by its name. Can be empty."""
+def artists(name: str, wanted: Callable[[], bool] = lambda: True) -> list[Artist]:
+    """The artists who may be meant by a name, the likeliest first."""
+    found = _ask(_patient(wanted), "artist", query=name, dismax="true", limit=8)
+    return [
+        Artist(artist["id"], artist["name"], artist.get("disambiguation") or "")
+        for artist in found.get("artists", [])
+        if artist["id"] != VARIOUS and artist.get("score", 0) >= 50
+    ]
+
+
+def studio_albums(artist: Artist, wanted: Callable[[], bool] = lambda: True) -> list[Album]:
+    """An artist's albums, oldest first: no live albums, compilations or singles."""
+    query = f"arid:{artist.id} AND primarytype:album AND status:official"
+    query += " AND NOT secondarytype:*"
+    found = _ask(_patient(wanted), "release-group", query=query, limit=100)
+    dated = sorted(
+        found.get("release-groups", []),
+        key=lambda album: album.get("first-release-date") or "9999",
+    )
+    return [
+        Album(album["id"], album["title"], (album.get("first-release-date") or "")[:4])
+        for album in dated
+    ]
+
+
+def _patient(wanted: Callable[[], bool]) -> Callable[[], bool]:
     start = time.monotonic()
+    return lambda: wanted() and time.monotonic() - start < PATIENCE
 
-    def go_on() -> bool:
-        return wanted() and time.monotonic() - start < PATIENCE
 
-    groups: list[str] = []
-    for query in _queries_by_name(title, artist):
+def editions(
+    title: str, artist: str, wanted: Callable[[], bool] = lambda: True, album: str = ""
+) -> list[Edition]:
+    """The editions of an album that is known by its name, or better, its id.
+
+    Can be empty.
+    """
+    go_on = _patient(wanted)
+    groups = [album] if album else []
+    for query in [] if album else _queries_by_name(title, artist):
         if groups := _groups_named(title, _ask(go_on, query=query, limit=50)):
             break
     found: list[Edition] = []
@@ -481,10 +526,10 @@ _turn = threading.Lock()
 _last = 0.0
 
 
-def _ask(go_on: Callable[[], bool], **question) -> dict:
+def _ask(go_on: Callable[[], bool], what: str = "release", **question) -> dict:
     """One question to MusicBrainz, waiting for its turn."""
     global _last
-    address = f"{ADDRESS}?{urlencode(question | {'fmt': 'json'}, safe='+')}"
+    address = f"{ADDRESS}/{what}?{urlencode(question | {'fmt': 'json'}, safe='+')}"
     with _turn:
         for attempt in range(TRIES):
             time.sleep(max(0, _last + PAUSE + attempt * 0.4 - time.monotonic()))

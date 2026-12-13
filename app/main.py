@@ -237,9 +237,16 @@ def find_album_on_youtube(
     request: Request,
     artist: Annotated[str, Form(max_length=200)] = "",
     album: Annotated[str, Form(max_length=200)] = "",
+    artist_id: Annotated[str, Form(max_length=36)] = "",
+    album_id: Annotated[str, Form(max_length=36)] = "",
 ):
+    """Searches for an album, or with only an artist, lists their albums."""
     if artist.strip() and album.strip():
-        finder.start(artist, album)
+        finder.start(artist, album, album_id, artist_id)
+    elif artist.strip():
+        finder.start_artist(artist, artist_id)
+    if artist_id:  # picked from a list, so the boxes above it change too
+        return Response(headers={"HX-Redirect": "/find"})
     return find_results(request)
 
 

@@ -27,7 +27,7 @@ Changed only with the owner's agreement.
 | What it downloads | Both music (audio only) and video. Full albums must work very well and predictably. |
 | Screen | Made for desktop browsers. Phones are not a goal: no time goes into phone layouts or testing. |
 | Look | Black, white and gray. Red only for problems and delete. The marks on the Find page are the one exception, in green and yellow. A light and a dark theme, switched in the menu bar, where the switch shows a moon or a sun: it follows the computer's setting until clicked, then remembers the choice in that browser. |
-| Pages | A menu bar on every page. Welcome explains the basics after a new install, and leaves the menu once its cards are cleared. Find looks for an album on YouTube by its name. Download (the opening page) starts downloads and shows current, waiting, stopped and failed ones, then the last eight that finished. The Loft holds everything that succeeded, and is searchable; the code calls it the library. Settings is a cog in the menu bar, beside the Trash. |
+| Pages | A menu bar on every page. Welcome explains the basics after a new install, and leaves the menu once its cards are cleared. Find looks for an album on YouTube by its name, or lists an artist's albums. Download (the opening page) starts downloads and shows current, waiting, stopped and failed ones, then the last eight that finished. The Loft holds everything that succeeded, and is searchable; the code calls it the library. Settings is a cog in the menu bar, beside the Trash. |
 | Deleting | The Trash button moves things to the Trash, with no "are you sure?", except when trashing several at once from the Loft. The Trash is opened from its icon in the menu bar, or from Settings. It may fill 60% of the space that would be free if it were empty; beyond that, the oldest are erased for good, also when the disk fills up for another reason. Put Back returns a download to the Loft. A button is called Trash when things can be put back, and Delete when they are gone for good, as in the Trash itself. There, Delete erases one download, and Empty Trash erases everything. |
 | Audio format | Chosen for each download: M4A (preselected; YouTube's own sound, no quality loss) or MP3 (converted, plays everywhere). |
 | Video quality | Best, 1080p (preselected) or 720p. If a video doesn't come in the chosen quality, the next best below it is used. 1080p and 720p use H.264, which plays anywhere. Best saves YouTube's best copy, which may need a player such as VLC or IINA. The picture is never re-encoded, because that loses quality. The list shows the quality a video really came in. |
@@ -140,6 +140,13 @@ Changed only with the owner's agreement.
 ### Find
 
 - Two boxes, Artist and Album. Nothing is searched until "Find" is clicked.
+- With only an artist, it lists their studio albums with the year, oldest first:
+  no live albums, compilations or singles. "Find" beside one searches for that
+  album, and "All albums by …" goes back. Others with a similar name are offered
+  in one line. There is no button to download them all.
+- Gentle: that list takes two requests to MusicBrainz and none to YouTube. The
+  answers are remembered until a restart, and a picked album isn't looked up by
+  name again.
 - YouTube Music's albums come first, then playlists whose title holds the album's
   name. At most seven are read, one at a time, and at most five are shown. The
   search itself doesn't use the cookies.

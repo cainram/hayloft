@@ -1,5 +1,8 @@
 """Finds an album on YouTube by its name, and compares what turns up.
 
+With only an artist, it lists their studio albums instead, so that one can be
+picked. That asks MusicBrainz twice and YouTube nothing.
+
 YouTube is searched while MusicBrainz is asked what the album should hold. Each
 candidate is then read, one at a time, and compared with that answer. Only the
 newest search is kept, and only until Hayloft restarts.
@@ -26,6 +29,7 @@ PLAYLISTS = "https://www.youtube.com/results?search_query={}&sp=EgIQAw%253D%253D
 ASKED = 12  # results to ask each search for
 OFFICIAL, FANS = 3, 4  # the most to read of each
 SHOWN = 5
+OTHERS = 4  # namesakes to offer
 PAUSE = 0.5  # seconds between candidates, to go easy on YouTube
 
 
@@ -92,6 +96,8 @@ class Search:
     editions: list[musicbrainz.Edition] = field(default_factory=list)
     unreachable: bool = False  # MusicBrainz is too busy
     problem: str = ""
+    album_id: str = ""  # MusicBrainz's, when the album was picked from a list
+    artist_id: str = ""  # whose list that was
 
     @property
     def busy(self) -> bool:
@@ -115,18 +121,46 @@ class Search:
         return sorted(kept, key=lambda result: result.distance)[:SHOWN]
 
 
-_search: Search | None = None
+@dataclass
+class Artist:
+    """What is shown when only an artist was given: their albums."""
+
+    artist: str  # as it was typed
+    album: str = ""
+    known: musicbrainz.Artist | None = None
+    others: list[musicbrainz.Artist] = field(default_factory=list)
+    albums: list[musicbrainz.Album] = field(default_factory=list)
+    busy: bool = True
+    unreachable: bool = False
+
+
+_search: Search | Artist | None = None
+# What MusicBrainz said about artists, to never ask the same thing twice.
+_artists: dict[str, list[musicbrainz.Artist]] = {}
+_albums: dict[str, list[musicbrainz.Album]] = {}
 _comparing = threading.Lock()
 
 
-def current() -> Search | None:
+def current() -> Search | Artist | None:
     return _search
 
 
-def start(artist: str, album: str) -> Search:
+def start_artist(name: str, artist_id: str = "") -> Artist:
+    """Begins listing an artist's albums. The id picks one of several namesakes."""
+    global _search
+    _search = search = Artist(name.strip())
+    if search.artist.casefold() in _artists and _list_albums(search, artist_id, ask=False):
+        return search  # all of it was known already
+    threading.Thread(target=_ask_for_albums, args=(search, artist_id), daemon=True).start()
+    return search
+
+
+def start(artist: str, album: str, album_id: str = "", artist_id: str = "") -> Search:
     """Begins a search. One that was still running is given up."""
     global _search
-    _search = search = Search(artist.strip(), album.strip())
+    _search = search = Search(
+        artist.strip(), album.strip(), album_id=album_id, artist_id=artist_id
+    )
     log.info("Finding %s - %s", search.artist, search.album)
     for work in (_look_on_youtube, _ask_musicbrainz):
         threading.Thread(target=work, args=(search,), daemon=True).start()
@@ -137,12 +171,55 @@ def open_result(source: str, choice: str) -> albums.Preview:
     """Makes the usual preview, and hands it what MusicBrainz already said."""
     found = albums.read(source, "audio", choice)
     found.back = "/find"
-    if _search:
+    if isinstance(_search, Search):
         found.editions = _search.editions
     return found
 
 
 # --- Behind the page -------------------------------------------------------
+
+
+def _ask_for_albums(search: Artist, artist_id: str) -> None:
+    def wanted() -> bool:
+        return search is _search
+
+    try:
+        name = search.artist.casefold()
+        if name not in _artists:
+            _artists[name] = musicbrainz.artists(search.artist, wanted)
+        _list_albums(search, artist_id, wanted=wanted)
+    except musicbrainz.Unreachable:
+        search.unreachable = True
+    except Exception:  # whatever happens, the page must not wait forever
+        log.exception("Listing an artist's albums failed")
+        search.unreachable = True
+    finally:
+        search.busy = False
+        if search is _search:
+            log.info(
+                "Albums by %s: %s",
+                search.known.name if search.known else search.artist,
+                "MusicBrainz was too busy" if search.unreachable else len(search.albums),
+            )
+
+
+def _list_albums(
+    search: Artist, artist_id: str, ask: bool = True, wanted: Callable[[], bool] = lambda: True
+) -> bool:
+    """Fills in the albums. Without asking, only if they are known already."""
+    known = _artists[search.artist.casefold()]
+    chosen = next((artist for artist in known if artist.id == artist_id), known[0] if known else None)
+    if chosen and chosen.id not in _albums:
+        if not ask:
+            return False
+        _albums[chosen.id] = musicbrainz.studio_albums(chosen, wanted)
+    search.known = chosen
+    search.others = [artist for artist in known if artist != chosen][:OTHERS]
+    search.albums = _albums[chosen.id] if chosen else []
+    if chosen:  # coming back by the real name must not ask again
+        _artists.setdefault(chosen.name.casefold(), [chosen, *(one for one in known if one != chosen)])
+    search.busy = False
+    return True
 
 
 def _look_on_youtube(search: Search) -> None:
@@ -169,7 +246,7 @@ def _ask_musicbrainz(search: Search) -> None:
             return search is _search and (search.reading or bool(search.shown))
 
         search.editions = musicbrainz.editions(
-            search.album, search.artist, wanted
+            search.album, search.artist, wanted, search.album_id
         ) or _by_its_songs(search, wanted)
         for result in search.results:
             _compare(search, result)

@@ -1,0 +1,37 @@
+{# An artist's studio albums, on the Find page. Picking one searches for it. #}
+<p class="detail count" role="status">
+  {%- if search.busy %}Asking MusicBrainz…
+  {%- elif search.unreachable %}<span class="problem">MusicBrainz is too busy to answer. Try again in a minute, or type an album too.</span>
+  {%- elif not search.known %}MusicBrainz doesn't know this artist. Check the spelling, or type an album too.
+  {%- elif not search.albums %}No studio albums by {{ search.known.name }} on MusicBrainz. Check the spelling, or type an album too.
+  {%- else %}{{ search.albums | length }} studio {{ "album" if search.albums | length == 1 else "albums" }} by <b>{{ search.known.name }}</b>{% if search.known.about %}, {{ search.known.about }}{% endif %}
+  {%- endif %}</p>
+{% if search.others %}
+<div class="others">
+  <span class="detail">Not this one?</span>
+  {% for other in search.others %}
+  <form hx-post="/find">
+    <input type="hidden" name="artist" value="{{ search.artist }}">
+    <input type="hidden" name="artist_id" value="{{ other.id }}">
+    <button class="button" type="submit">{{ other.name }}{% if other.about %} <span class="detail">{{ other.about }}</span>{% endif %}</button>
+  </form>
+  {% endfor %}
+</div>
+{% endif %}
+<ul>
+  {% for album in search.albums %}
+  <li>
+    <div class="about">
+      <p class="title">{{ album.title }}</p>
+      <p class="detail">{{ album.year or "Year unknown" }}</p>
+    </div>
+    <form hx-post="/find" hx-disabled-elt="find button">
+      <input type="hidden" name="artist" value="{{ search.known.name }}">
+      <input type="hidden" name="artist_id" value="{{ search.known.id }}">
+      <input type="hidden" name="album" value="{{ album.title }}">
+      <input type="hidden" name="album_id" value="{{ album.id }}">
+      <button class="button main" type="submit">Find</button>
+    </form>
+  </li>
+  {% endfor %}
+</ul>
