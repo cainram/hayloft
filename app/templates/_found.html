@@ -8,7 +8,16 @@
   {%- endif %}</svg>
 {% endmacro %}
 <section id="found"{% if search and search.busy %} hx-get="/find/results" hx-trigger="every 1s" hx-swap="outerHTML"{% endif %}>
-  {% if search %}
+  {% if search and search.albums is defined %}
+  {% include "_artist.html" %}
+  {% elif search %}
+  {% if search.artist_id %}
+  <form class="back-to" hx-post="/find">
+    <input type="hidden" name="artist" value="{{ search.artist }}">
+    <input type="hidden" name="artist_id" value="{{ search.artist_id }}">
+    <button class="button" type="submit">← All albums by {{ search.artist }}</button>
+  </form>
+  {% endif %}
   <p id="message" class="problem" role="alert"></p>
   {% set shown = search.shown %}
   <p class="detail count" role="status">

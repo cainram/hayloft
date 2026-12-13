@@ -172,6 +172,19 @@ class Asking(unittest.TestCase):
                 musicbrainz.find("Songs", "Band", tracks("One"), wanted=lambda: False)
         self.assertEqual(self.asked, [])
 
+    def test_an_artist_and_their_albums(self):
+        self.answers = [
+            b'{"artists": [{"id": "a1", "name": "Band", "score": 100, "disambiguation": "from here"},'
+            b' {"id": "a2", "name": "Bond", "score": 40}]}',
+            b'{"release-groups": [{"id": "g2", "title": "B", "first-release-date": "1995-01"},'
+            b' {"id": "g3", "title": "C"}, {"id": "g1", "title": "A", "first-release-date": "1991"}]}',
+        ]
+        [band] = musicbrainz.artists("Band")
+        self.assertEqual((band.id, band.about), ("a1", "from here"))
+        self.assertEqual([(album.title, album.year) for album in musicbrainz.studio_albums(band)],
+                         [("A", "1991"), ("B", "1995"), ("C", "")])
+        self.assertEqual(len(self.asked), 2)
+
     def test_searches_safely_for_awkward_names(self):
         [first, *_] = musicbrainz._queries('Say "Hi" (Deluxe) [Full Album]', "AC/DC", 9)
         self.assertEqual(first, r'release:"Say \"Hi\"" AND artist:"AC/DC"')
@@ -310,6 +323,10 @@ class ByName(unittest.TestCase):
     def test_nothing_like_it(self):
         self.assertEqual(musicbrainz.editions("Zebra", "Band"), [])
         self.assertEqual(len(self.asked), 2)
+
+    def test_a_known_album_needs_no_search(self):
+        self.assertEqual(len(musicbrainz.editions("Songs", "Band", album="single")), 1)
+        self.assertEqual([question.get("release-group") for question in self.asked][0], "single")
 
     def test_names_an_album(self):
         for title, album, answer in [

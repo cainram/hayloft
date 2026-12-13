@@ -27,7 +27,7 @@ Changed only with the owner's agreement.
 | What it downloads | Both music (audio only) and video. Full albums must work very well and predictably. |
 | Screen | Made for desktop browsers. Phones are not a goal: no time goes into phone layouts or testing. |
 | Look | Black, white and gray. Red only for problems and delete. The marks on the Find page are the one exception, in green and yellow. A light and a dark theme, switched in the menu bar, where the switch shows a moon or a sun: it follows the computer's setting until clicked, then remembers the choice in that browser. |
-| Pages | A menu bar on every page. Welcome explains the basics after a new install, and leaves the menu once its cards are cleared. Find looks for an album on YouTube by its name. Download (the opening page) starts downloads and shows current, waiting, stopped and failed ones, then the last eight that finished. The Loft holds everything that succeeded, and is searchable; the code calls it the library. Settings is a cog in the menu bar, beside the Trash. |
+| Pages | A menu bar on every page. Welcome explains the basics after a new install, and leaves the menu once its cards are cleared. Find looks for an album on YouTube by its name, or lists an artist's albums. Download (the opening page) starts downloads and shows current, waiting, stopped and failed ones, then the last eight that finished. The Loft holds everything that succeeded, and is searchable; the code calls it the library. Settings is a cog in the menu bar, beside the Trash. |
 | Deleting | The Trash button moves things to the Trash, with no "are you sure?", except when trashing several at once from the Loft. The Trash is opened from its icon in the menu bar, or from Settings. It may fill 60% of the space that would be free if it were empty; beyond that, the oldest are erased for good, also when the disk fills up for another reason. Put Back returns a download to the Loft. A button is called Trash when things can be put back, and Delete when they are gone for good, as in the Trash itself. There, Delete erases one download, and Empty Trash erases everything. |
 | Audio format | Chosen for each download: M4A (preselected; YouTube's own sound, no quality loss) or MP3 (converted, plays everywhere). |
 | Video quality | Best, 1080p (preselected) or 720p. If a video doesn't come in the chosen quality, the next best below it is used. 1080p and 720p use H.264, which plays anywhere. Best saves YouTube's best copy, which may need a player such as VLC or IINA. The picture is never re-encoded, because that loses quality. The list shows the quality a video really came in. |
@@ -38,6 +38,7 @@ Changed only with the owner's agreement.
 | License | GPL v3. |
 | Port | Chosen when installing. A new install suggests 80, so that the server's address is enough, or 8080 if 80 is taken. Changed by running the install script again, not on a Settings page. Settings shows the app's address, read-only. |
 | Checking albums | MusicBrainz (free, no key; about 1 request per second; the app identifies itself by name and GitHub page, never an email). Covers from the Cover Art Archive. Sound fingerprinting (AcoustID) is a possible later extra. |
+| Versions | Year.month.fix, the way Ubuntu does it. 26.12.0 is the first release of December 2026, and the last number counts the later ones in that month. The first release in a later month starts over at .0, such as 27.02.0. Tags are written `v26.12.0`. A release is made only when the owner asks for one, with its notes on GitHub. The number is in `app/config.py`, and shown at the bottom of Settings. |
 | Cookies | A small Chrome extension sends YouTube's cookies to the app, automatically and by button. |
 | Updating yt-dlp | Automatic every day, and a button on the Settings page. A JavaScript runtime such as Deno is installed alongside it, because YouTube now needs one. |
 | Logs | Kept in `data/logs`, so they survive updates: at most 50 MB, the oldest dropped first. They record downloads, albums, MusicBrainz, cookies arriving or expiring, the Trash, updates and every error, but never the cookies themselves, the secret key or anyone's network address. |
@@ -140,6 +141,13 @@ Changed only with the owner's agreement.
 ### Find
 
 - Two boxes, Artist and Album. Nothing is searched until "Find" is clicked.
+- With only an artist, it lists their studio albums with the year, oldest first:
+  no live albums, compilations or singles. "Find" beside one searches for that
+  album, and "All albums by …" goes back. Others with a similar name are offered
+  in one line. There is no button to download them all.
+- Gentle: that list takes two requests to MusicBrainz and none to YouTube. The
+  answers are remembered until a restart, and a picked album isn't looked up by
+  name again.
 - YouTube Music's albums come first, then playlists whose title holds the album's
   name. At most seven are read, one at a time, and at most five are shown. The
   search itself doesn't use the cookies.
@@ -170,7 +178,8 @@ Changed only with the owner's agreement.
   "Update now" on the Settings page. A new version is tried out first, and only
   used if Hayloft works with it. Hayloft then restarts itself, never in the
   middle of a download.
-- **Welcome page:** a new install opens on it the first time. Its cards explain
+- **Welcome page:** a new install opens on it the first time. The first card says
+  what Hayloft does and asks to go through the others. Those explain
   the YouTube cookies, MusicBrainz, and the Download and Loft pages. "Got it"
   clears a card, and a badge in the menu counts them, such as "1/3". When all are
   cleared, the page leaves the menu. A card at the bottom of Settings brings it

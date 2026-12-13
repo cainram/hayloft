@@ -36,7 +36,7 @@ from . import (
     updates,
     welcome,
 )
-from .config import DOWNLOADS
+from .config import DOWNLOADS, VERSION
 from .links import LinkError
 
 log = logging.getLogger("uvicorn.error")
@@ -64,7 +64,8 @@ async def lifespan(_: FastAPI):
         welcome.begin()
     downloader.prepare()
     log.info(
-        "Hayloft started with yt-dlp %s. Cookies: %s. Free disk space: %s",
+        "Hayloft %s started with yt-dlp %s. Cookies: %s. Free disk space: %s",
+        VERSION,
         updates.current(),
         "yes" if cookies.status()["present"] else "none",
         file_size(shutil.disk_usage(DOWNLOADS).free),
@@ -237,9 +238,16 @@ def find_album_on_youtube(
     request: Request,
     artist: Annotated[str, Form(max_length=200)] = "",
     album: Annotated[str, Form(max_length=200)] = "",
+    artist_id: Annotated[str, Form(max_length=36)] = "",
+    album_id: Annotated[str, Form(max_length=36)] = "",
 ):
+    """Searches for an album, or with only an artist, lists their albums."""
     if artist.strip() and album.strip():
-        finder.start(artist, album)
+        finder.start(artist, album, album_id, artist_id)
+    elif artist.strip():
+        finder.start_artist(artist, artist_id)
+    if artist_id:  # picked from a list, so the boxes above it change too
+        return Response(headers={"HX-Redirect": "/find"})
     return find_results(request)
 
 
@@ -496,6 +504,7 @@ def settings_page(request: Request):
             "secret_key": cookies.secret_key(),
             "yt_dlp": updates.status(),
             "trash_count": len(store.trash()),
+            "version": VERSION,
         },
         headers={"Cache-Control": "no-store"},
     )

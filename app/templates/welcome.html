@@ -7,6 +7,11 @@
 </div>
 {% endmacro %}
 {% block content %}
+<section class="card">
+  <h2>Welcome to Hayloft</h2>
+  <p>Hayloft downloads music and videos from YouTube to your own server. It names and tags albums properly, and keeps everything ready for you to take wherever you like.</p>
+  <p class="gap">Before you start, read the cards below and click <b>Got it</b> on each one. It only takes a few minutes.</p>
+</section>
 {% if "cookies" in cards %}
 <section class="card">
   <h2>Give Hayloft your YouTube cookies</h2>
@@ -38,7 +43,7 @@
 {% if "pages" in cards %}
 <section class="card">
   <h2>Find, Download and Loft</h2>
-  <p><b>Find</b> looks for an album on YouTube by its name, so you don't need a link.</p>
+  <p><b>Find</b> looks for an album on YouTube by its name, so you don't need a link. With only an artist, it lists their studio albums to choose from.</p>
   <p class="gap"><b>Download</b> is where you paste links. It shows what is downloading, waiting, stopped or failed. Hayloft downloads one thing at a time.</p>
   <p class="gap">The <b>Loft</b> is where finished files wait for you. They move there by themselves. Click the <b>Download</b> button beside one to save it to your computer. To get albums as one zip file, check their boxes.</p>
   <p class="hint">The <b>Trash</b> button moves things to the Trash, the bin icon at the top of the page. You can put them back from there. When it gets too big, the oldest are erased.</p>

@@ -24,7 +24,7 @@ def offer(source, title="", channel="Some Fan"):
     return {"id": source, "title": title, "channel": channel}
 
 
-class Finding(Pretend):
+class Searching(Pretend):
     def setUp(self):
         super().setUp()
         self.held = {
@@ -80,6 +80,8 @@ class Finding(Pretend):
         self.assertFalse(finder.current().busy)
         return [result.source for result in finder.current().shown]
 
+
+class Finding(Searching):
     def test_the_best_come_first_and_others_are_left_out(self):
         self.assertEqual(self.find(), ["OLAK5uy_right", "PL_whole", "PL_short"])
         page = self.web.get("/find").text
@@ -162,7 +164,90 @@ class Finding(Pretend):
         finder._search = finder.Search("The Band", "Songs", [waiting, read], searching=False)
         self.assertEqual(self.web.get("/find").text.count('class="mark checking"'), 2)
 
-    def test_an_empty_box_starts_nothing(self):
-        self.web.post("/find", data={"artist": "The Band", "album": " "}, headers=HX)
+    def test_without_an_artist_nothing_starts(self):
+        self.web.post("/find", data={"artist": " ", "album": "Songs"}, headers=HX)
         self.assertIsNone(finder.current())
         self.assertEqual(self.web.get("/find").status_code, 200)
+
+
+class FindingAnArtist(Searching):
+    """With only an artist, their albums are listed."""
+
+    def setUp(self):
+        super().setUp()
+        self.calls, self.busy = [], False
+        self.right = musicbrainz.Artist("a1", "The Band", "from here")
+        self.other = musicbrainz.Artist("a2", "Band, The", "tribute")
+        self.known = [self.right, self.other]
+        self.albums = {"a1": [musicbrainz.Album("g1", "Songs", "1991"), musicbrainz.Album("g2", "Songs", "1995")],
+                       "a2": []}
+        for target, name, value in [
+            (finder, "_artists", {}), (finder, "_albums", {}),
+            (musicbrainz, "artists", self.ask_artists), (musicbrainz, "studio_albums", self.ask_albums),
+        ]:
+            patch = mock.patch.object(target, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def ask_artists(self, name, wanted):
+        self.calls.append(name)
+        if self.busy:
+            raise musicbrainz.Unreachable
+        return self.known
+
+    def ask_albums(self, artist, wanted):
+        self.calls.append(artist.id)
+        return self.albums[artist.id]
+
+    def post(self, **data):
+        answer = self.web.post("/find", data=data, headers=HX)
+        for _ in range(200):
+            if not finder.current().busy:
+                break
+            time.sleep(0.02)
+        self.assertFalse(finder.current().busy)
+        return answer
+
+    def test_an_artist_alone_lists_their_albums(self):
+        with mock.patch.object(finder, "_ask_search", side_effect=AssertionError("YouTube was asked")):
+            self.post(artist=" the band ")
+            page = self.web.get("/find").text
+            self.assertIn("2 studio albums by <b>The Band</b>, from here", page)
+            self.assertLess(page.index("1991"), page.index("1995"))
+            self.assertIn("Not this one?", page)
+            self.post(artist="the band", artist_id="a2")
+            self.assertIn("No studio albums by Band, The", self.web.get("/find").text)
+
+    def test_nothing_is_asked_twice(self):
+        for name in ("the band", "The Band", "THE BAND "):
+            self.post(artist=name)
+        self.assertEqual(self.calls, ["the band", "a1"])
+        self.known = []
+        for _ in range(2):
+            self.post(artist="Nobody")
+            self.assertIn("doesn't know this artist", self.web.get("/find").text)
+        self.assertEqual(self.calls, ["the band", "a1", "Nobody"])
+
+    def test_picking_an_album_and_going_back(self):
+        self.known = [musicbrainz.Artist("a1", "The Bánd", "")]
+        self.post(artist="the band")
+        self.calls.clear()
+        with mock.patch.object(musicbrainz, "editions", return_value=self.editions) as editions, \
+                mock.patch.object(finder, "_ask_search", lambda address: self.offers[address.split("/")[2].split(".")[0]]):
+            answer = self.post(artist="The Bánd", artist_id="a1", album="Songs", album_id="g2")
+        self.assertEqual(answer.headers["HX-Redirect"], "/find")
+        self.assertEqual(editions.call_args.args[3], "g2")
+        page = self.web.get("/find").text
+        self.assertIn("✓ 3 of 3 tracks", page)
+        self.assertIn("← All albums by The Bánd", page)
+        self.post(artist="The Bánd", artist_id="a1")
+        self.assertIn("2 studio albums", self.web.get("/find").text)
+        self.assertEqual(self.calls, [])
+
+    def test_when_musicbrainz_is_too_busy(self):
+        self.busy = True
+        self.post(artist="The Band")
+        self.assertIn("too busy", self.web.get("/find").text)
+        self.busy = False
+        self.post(artist="The Band")
+        self.assertIn("2 studio albums", self.web.get("/find").text)
