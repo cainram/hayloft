@@ -1,0 +1,14 @@
+{# What Hayloft already has of something on the Find page. #}
+{% macro note(key, album) %}
+{% if album %}
+<p class="held detail{% if not album.pending and not album.complete %} problem{% endif %}" id="held-{{ key }}">{{ album.where }}</p>
+{% endif %}
+{% endmacro %}
+
+{# Keeps those notes up to date, and nothing else, so no button moves or goes
+   dead under the mouse. #}
+{% macro watch(held) %}
+{% set coming = held | dictsort | selectattr("1.pending") | map(attribute="0") | list %}
+<div id="watch"{% if coming %} hx-get="/find/results" hx-trigger="every 3s" hx-swap="none"
+     hx-select-oob="#watch{% for key in coming %},#held-{{ key }}{% endfor %}"{% endif %}></div>
+{% endmacro %}

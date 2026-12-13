@@ -167,6 +167,13 @@ Changed only with the owner's agreement.
 - What the search learned isn't asked again: the preview opens with
   MusicBrainz's details in place, and only the cover is still fetched. YouTube's
   own artist and year are looked up only if "YouTube" is chosen.
+- "Download" in a preview opened from Find goes back to Find, to pick the next
+  one: to the artist's list if the album came from there, or else to the results.
+  A line at the top says that it was added to the queue, with a button to the
+  Download page. Pasted links still go to the Download page.
+- What Hayloft already has is marked: "In the queue", "Downloading…" or "In the
+  Loft", with the count if it is incomplete. It can still be picked again.
+- The format stays as it was last chosen there, until a restart.
 - One search at a time. It goes on when the page is left, and its results stay
   until the next search or a restart.
 

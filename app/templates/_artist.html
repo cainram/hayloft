@@ -1,4 +1,5 @@
 {# An artist's studio albums, on the Find page. Picking one searches for it. #}
+{% from "_held.html" import note, watch %}
 <p class="detail count" role="status">
   {%- if search.busy %}Asking MusicBrainz…
   {%- elif search.unreachable %}<span class="problem">MusicBrainz is too busy to answer. Try again in a minute, or type an album too.</span>
@@ -10,7 +11,7 @@
 <div class="others">
   <span class="detail">Not this one?</span>
   {% for other in search.others %}
-  <form hx-post="/find">
+  <form hx-post="/find" hx-include="#find [name=audio_format]">
     <input type="hidden" name="artist" value="{{ search.artist }}">
     <input type="hidden" name="artist_id" value="{{ other.id }}">
     <button class="button" type="submit">{{ other.name }}{% if other.about %} <span class="detail">{{ other.about }}</span>{% endif %}</button>
@@ -25,13 +26,15 @@
       <p class="title">{{ album.title }}</p>
       <p class="detail">{{ album.year or "Year unknown" }}</p>
     </div>
-    <form hx-post="/find" hx-disabled-elt="find button">
+    {{ note(album.id, held[album.id]) }}
+    <form hx-post="/find" hx-include="#find [name=audio_format]" hx-disabled-elt="find button">
       <input type="hidden" name="artist" value="{{ search.known.name }}">
       <input type="hidden" name="artist_id" value="{{ search.known.id }}">
       <input type="hidden" name="album" value="{{ album.title }}">
       <input type="hidden" name="album_id" value="{{ album.id }}">
-      <button class="button main" type="submit">Find</button>
+      <button class="button{% if album.id not in held %} main{% endif %}" type="submit">Find</button>
     </form>
   </li>
   {% endfor %}
 </ul>
+{{ watch(held) }}
