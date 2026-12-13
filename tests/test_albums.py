@@ -286,6 +286,22 @@ class Albums(Pretend):
         self.assertNotIn("<b> - T", self.web.get("/downloads").text)
         self.assertEqual(str(self.web.get(page).url.path), "/")
 
+    def test_playing_is_for_finished_audio(self):
+        self.broken = {"Second"}
+        album = self.add()
+        self.work()
+        page = self.web.get(f"/library/albums/{album}").text
+        self.assertEqual(page.count("data-play="), 2)
+        self.assertIn('id="player"', page)
+        track = albums.get(album).done[0]["id"]
+        part = self.web.get(f"/library/{track}/file", headers={"Range": "bytes=1-2"})
+        self.assertEqual((part.status_code, part.content), (206, b"ou"))
+        self.assertEqual(part.headers["content-type"], "audio/mp4")
+
+        video = self.add(kind="video")
+        self.work()
+        self.assertNotIn("data-play=", self.web.get(f"/library/albums/{video}").text)
+
 
 class RealFiles(unittest.TestCase):
     def test_tags_are_written(self):

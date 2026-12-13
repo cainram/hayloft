@@ -13,6 +13,7 @@ predictable, and handle full albums especially well.
 
 Hayloft is a tool for fetching files, not an archive. It has no features for
 browsing, organizing or enjoying a collection; that is the other place's job.
+Playing is for checking a download, not for listening to a collection.
 Files are named and tagged in the standard way, so any media program can read
 them. Hayloft isn't built around any particular one.
 
@@ -99,6 +100,10 @@ Changed only with the owner's agreement.
   removed. What did download is in the Loft, marked incomplete.
 - "Download" on the album's page sends the album folder as one zip, named
   `Artist - Album.zip`, with "incomplete" in the name if it is.
+- **Checking the sound:** each track of an audio album has a play icon. A bar at
+  the bottom shows the track, with a pause icon, a slider and a cross to close it.
+  It goes on to the next track by itself and stops when the page is left. Nothing more: no
+  playlists, shuffle or playing in the background.
 - **Several at once:** check the boxes in the Loft and click "Download" in the bar
   that appears, to get one zip laid out as `Artist/Album/01 - Title`. It is named
   after the artist, or "Hayloft.zip" if there are more. "Trash" in the same bar
