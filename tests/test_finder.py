@@ -86,6 +86,7 @@ class Finding(Pretend):
         self.assertIn("✓ 3 of 3 tracks", page)
         self.assertIn("2 of 3 tracks", page)
         self.assertIn("Playlist by Some Fan", page)
+        self.assertEqual([page.count(f'class="mark {kind}"') for kind in ("fits", "differs")], [2, 1])
         self.assertIn("https://x/small", page)
         self.assertNotIn("every 1s", page)
 
@@ -96,12 +97,15 @@ class Finding(Pretend):
         self.assertEqual(self.find(), ["OLAK5uy_right", "PL_short", "PL_whole"])
         page = self.web.get("/find").text
         self.assertIn("3 of 3 tracks · 1 music video", page)
+        self.assertEqual(page.count('class="mark differs"'), 3)
         self.assertIn("3 of 3 tracks · 1 extra track · 1 track may be another version", page)
 
     def test_without_musicbrainz(self):
         for self.editions, words in [(None, "too busy"), ([], "Not found on MusicBrainz")]:
             self.assertEqual(self.find(), ["OLAK5uy_right", "PL_short", "PL_whole", "PL_junk"])
-            self.assertIn(words, self.web.get("/find").text)
+            page = self.web.get("/find").text
+            self.assertIn(words, page)
+            self.assertEqual(page.count('class="mark unknown"'), 4)
 
     def test_a_misspelled_name_is_found_by_its_songs(self):
         match = musicbrainz.compare(
@@ -150,6 +154,13 @@ class Finding(Pretend):
             answer = self.web.post("/find/preview", data={"source": source}, headers=HX)
             self.assertNotIn("HX-Redirect", answer.headers)
             self.assertTrue(answer.text)
+
+    def test_a_result_is_marked_while_it_is_checked(self):
+        waiting = finder.Result("PL_1", title="Songs", maker="Some Fan")
+        read = finder.Result("PL_2", title="Songs", maker="Some Fan")
+        read.listing = albums.listing("PL_whole", "audio")
+        finder._search = finder.Search("The Band", "Songs", [waiting, read], searching=False)
+        self.assertEqual(self.web.get("/find").text.count('class="mark checking"'), 2)
 
     def test_an_empty_box_starts_nothing(self):
         self.web.post("/find", data={"artist": "The Band", "album": " "}, headers=HX)

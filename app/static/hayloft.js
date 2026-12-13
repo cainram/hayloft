@@ -150,3 +150,11 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   addEventListener("pagehide", () => sound.pause());
 });
+
+// The results on the Find page are replaced every second while they are checked.
+// Counting from the same moment each time keeps their spinners turning smoothly.
+document.addEventListener("htmx:afterSwap", () => {
+  for (const mark of document.querySelectorAll(".mark.checking")) {
+    for (const turning of mark.getAnimations()) turning.startTime = 0;
+  }
+});

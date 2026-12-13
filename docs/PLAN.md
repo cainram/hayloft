@@ -26,7 +26,7 @@ Changed only with the owner's agreement.
 | Who uses it | One server, one person, with their own cookies. Others install their own copy. No logins, no accounts, no sharing a server. |
 | What it downloads | Both music (audio only) and video. Full albums must work very well and predictably. |
 | Screen | Made for desktop browsers. Phones are not a goal: no time goes into phone layouts or testing. |
-| Look | Black, white and gray. Red only for problems and delete. A light and a dark theme, switched in the menu bar, where the switch shows a moon or a sun: it follows the computer's setting until clicked, then remembers the choice in that browser. |
+| Look | Black, white and gray. Red only for problems and delete. The marks on the Find page are the one exception, in green and yellow. A light and a dark theme, switched in the menu bar, where the switch shows a moon or a sun: it follows the computer's setting until clicked, then remembers the choice in that browser. |
 | Pages | A menu bar on every page. Welcome explains the basics after a new install, and leaves the menu once its cards are cleared. Find looks for an album on YouTube by its name. Download (the opening page) starts downloads and shows current, waiting, stopped and failed ones, then the last eight that finished. The Loft holds everything that succeeded, and is searchable; the code calls it the library. Settings is a cog in the menu bar, beside the Trash. |
 | Deleting | The Trash button moves things to the Trash, with no "are you sure?", except when trashing several at once from the Loft. The Trash is opened from its icon in the menu bar, or from Settings. It may fill 60% of the space that would be free if it were empty; beyond that, the oldest are erased for good, also when the disk fills up for another reason. Put Back returns a download to the Loft. A button is called Trash when things can be put back, and Delete when they are gone for good, as in the Trash itself. There, Delete erases one download, and Empty Trash erases everything. |
 | Audio format | Chosen for each download: M4A (preselected; YouTube's own sound, no quality loss) or MP3 (converted, plays everywhere). |
@@ -148,6 +148,10 @@ Changed only with the owner's agreement.
   tracks" or "11 of 12 tracks · 1 music video".
 - Results show at once and are marked "Checking…" until they are compared. Then
   the best goes first, and what isn't the album is left out.
+- A mark to the left of each cover says how it fits: a spinner while checking, a
+  green circle with a check mark when every track matches, a yellow triangle with
+  an exclamation point when something differs, and a gray question mark when there
+  is nothing to compare it with.
 - If MusicBrainz doesn't know the name, it is asked again by the songs of the
   first candidate, because YouTube sees through spelling mistakes.
 - "Preview" opens the usual preview, so an album is always checked before it is
