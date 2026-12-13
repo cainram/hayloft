@@ -1,6 +1,12 @@
 {% extends "base.html" %}
 {% block title %}Find{% endblock %}
 {% block content %}
+{% if added %}
+<div class="card row notice" role="status">
+  <p><b>{{ added }}</b> was added to the queue.</p>
+  <a class="button" href="/">Go to Download</a>
+</div>
+{% endif %}
 <form id="find" class="card" hx-post="/find" hx-target="#found" hx-swap="outerHTML" hx-sync="#found:replace">
   <h2>Find an album on YouTube</h2>
   <div class="fields">
@@ -17,8 +23,8 @@
   <div class="choices">
     <fieldset class="switch">
       <legend class="above">Format</legend>
-      <label><input type="radio" name="audio_format" value="m4a" checked><span>M4A</span></label>
-      <label><input type="radio" name="audio_format" value="mp3"><span>MP3</span></label>
+      <label><input type="radio" name="audio_format" value="m4a"{% if choice != "mp3" %} checked{% endif %}><span>M4A</span></label>
+      <label><input type="radio" name="audio_format" value="mp3"{% if choice == "mp3" %} checked{% endif %}><span>MP3</span></label>
     </fieldset>
     <button class="button main" type="submit">Find</button>
   </div>

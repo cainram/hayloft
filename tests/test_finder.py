@@ -5,7 +5,7 @@ from unittest import mock
 
 import yt_dlp
 
-from app import albums, downloader, finder, musicbrainz
+from app import albums, downloader, finder, musicbrainz, store
 
 from .test_albums import HX, Pretend, entry
 from .test_musicbrainz import release
@@ -42,7 +42,8 @@ class Searching(Pretend):
         }
         self.editions = [musicbrainz._edition(release("One", "Two", "Three"))]
         for target, name, value in [
-            (finder, "PAUSE", 0), (finder, "_search", None), (finder, "_ask_search", self.search),
+            (finder, "PAUSE", 0), (finder, "_search", None), (finder, "_choice", "m4a"), (finder, "_added", ""),
+            (finder, "_ask_search", self.search),
             (musicbrainz, "editions", lambda *_: self.ask()), (musicbrainz, "find", lambda *_: []),
             (musicbrainz, "cover", lambda _: None),
         ]:
@@ -311,3 +312,55 @@ class FindingAnArtist(Searching):
         self.busy = False
         self.post(artist="The Band")
         self.assertIn("2 studio albums", self.web.get("/find").text)
+
+    def pick(self, **data):
+        """Finds an album from the list, opens the best result and downloads it."""
+        offers = lambda address: self.offers[address.split("/")[2].split(".")[0]]
+        with mock.patch.object(finder, "_ask_search", offers):
+            self.post(artist="The Band", artist_id="a1", album="Songs", album_id="g2", **data)
+        answer = self.web.post("/find/preview", data={"source": "OLAK5uy_right"} | data, headers=HX)
+        with mock.patch.object(downloader, "wake"):
+            return self.web.post(answer.headers["HX-Redirect"], headers=HX,
+                                 data={"title": "Songs", "artist": "The Band", "year": "1995"})
+
+    def test_after_download_the_list_is_back(self):
+        self.post(artist="the band")
+        self.calls.clear()
+        self.assertEqual(self.pick(audio_format="mp3").headers["HX-Redirect"], "/find")
+        page = self.web.get("/find").text
+        self.assertIn("2 studio albums", page)
+        self.assertIn("<b>Songs</b> was added to the queue", page)
+        self.assertIn('value="mp3" checked', page)
+        self.assertEqual(self.calls, [])
+        self.assertNotIn("was added", self.web.get("/find").text)  # said only once
+
+    def test_what_is_already_there_is_marked(self):
+        self.post(artist="the band")
+        self.pick()
+        page = self.web.get("/find").text
+        self.assertIn('id="held-g2">In the queue<', page)  # not its namesake
+        self.assertNotIn('id="held-g1"', page)
+        self.assertIn('hx-select-oob="#watch,#held-g2"', page)
+        self.work()
+        page = self.web.get("/find/results").text
+        self.assertIn('id="held-g2">In the Loft<', page)
+        self.assertNotIn("every 3s", page)
+        [album] = albums.every()
+        with store._connect() as db:
+            db.execute("UPDATE downloads SET status = 'failed' WHERE number = 2")
+            db.execute("UPDATE albums SET album_group = '', artist = 'THE BÁND'")  # an older record
+        page = self.web.get("/find/results").text
+        self.assertIn('problem" id="held-g2">In the Loft, 2 of 3 tracks<', page)
+        self.assertNotIn('id="held-g1"', page)
+        albums.delete(albums.get(album.id))
+        self.assertNotIn("held-g2", self.web.get("/find/results").text)
+
+    def test_after_download_the_results_are_back(self):
+        self.find()
+        answer = self.web.post("/find/preview", data={"source": "OLAK5uy_right"}, headers=HX)
+        with mock.patch.object(downloader, "wake"):
+            answer = self.web.post(answer.headers["HX-Redirect"], data={"title": "Songs"}, headers=HX)
+        self.assertEqual(answer.headers["HX-Redirect"], "/find")
+        page = self.web.get("/find").text
+        self.assertIn("Compared with MusicBrainz", page)
+        self.assertEqual(page.count("In the queue"), 1)

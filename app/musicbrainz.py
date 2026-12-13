@@ -279,6 +279,11 @@ def names_album(title: str, album: str) -> bool:
     return found * 10 >= len(wanted) * 7
 
 
+def same_name(one: str, other: str) -> bool:
+    """Whether two names differ only in accents, signs and capitals."""
+    return (_plain(one) or one.casefold()) == (_plain(other) or other.casefold())
+
+
 def best(matches: list[Match]) -> list[Match]:
     """The best fit, or up to three that fit equally well but differ."""
     if not matches:

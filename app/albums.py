@@ -92,6 +92,8 @@ class Preview:
     # YouTube's own details, kept while MusicBrainz's are used.
     original: "Preview | None" = None
     back: str = "/"  # the page it was opened from
+    search: object = None  # the one on the Find page that it came from
+    group: str = ""  # MusicBrainz's id for the album, if it was picked from a list
     late: bool = False  # the cover still has to be fetched, see cover_of()
     # What Find read. YouTube wasn't asked for the cover then, and for one of its
     # own albums not for the artist and year either.
@@ -510,6 +512,8 @@ def add(found: Preview, title: str, artist: str, year: str) -> int:
         year=year,
         folder=folder,
         release="" if found.chosen is None else found.matches[found.chosen].edition.id,
+        album_group=found.group
+        or ("" if found.chosen is None else found.matches[found.chosen].edition.group),
         total=found.total,
         tracks=found.tracks,
     )
@@ -579,6 +583,17 @@ class Album:
     @property
     def count(self) -> str:
         return f"{len(self.done)} of {self.total} {self.noun}"
+
+    @property
+    def where(self) -> str:
+        """What has become of it, in a few words. Empty if there is nothing of it."""
+        if self.working:
+            return "Downloading…"
+        if self.pending:
+            return "In the queue"
+        if not self.done:
+            return ""
+        return "In the Loft" if self.complete else f"In the Loft, {self.count}"
 
     @property
     def full_name(self) -> str:

@@ -225,12 +225,23 @@ def remove_download(request: Request, download_id: int):
 
 @app.get("/find")
 def find_page(request: Request):
-    return templates.TemplateResponse(request, "find.html", {"search": finder.current()})
+    return templates.TemplateResponse(
+        request,
+        "find.html",
+        {
+            "search": finder.current(),
+            "held": finder.held(),
+            "choice": finder.choice(),
+            "added": finder.just_added(),
+        },
+    )
 
 
 @app.get("/find/results")
 def find_results(request: Request):
-    return templates.TemplateResponse(request, "_found.html", {"search": finder.current()})
+    return templates.TemplateResponse(
+        request, "_found.html", {"search": finder.current(), "held": finder.held()}
+    )
 
 
 @app.post("/find")
@@ -240,8 +251,10 @@ def find_album_on_youtube(
     album: Annotated[str, Form(max_length=200)] = "",
     artist_id: Annotated[str, Form(max_length=36)] = "",
     album_id: Annotated[str, Form(max_length=36)] = "",
+    audio_format: Annotated[Literal["m4a", "mp3"], Form()] = "m4a",
 ):
     """Searches for an album, or with only an artist, lists their albums."""
+    finder.remember_choice(audio_format)
     if artist.strip() and album.strip():
         finder.start(artist, album, album_id, artist_id)
     elif artist.strip():
@@ -256,6 +269,7 @@ def preview_found(
     source: Annotated[str, Form()],
     audio_format: Annotated[Literal["m4a", "mp3"], Form()] = "m4a",
 ):
+    finder.remember_choice(audio_format)
     try:
         link = links.read(f"https://www.youtube.com/playlist?list={quote(source)}")
         preview = finder.open_result(link.id, audio_format)
@@ -355,6 +369,9 @@ def add_album(
         except LinkError as error:
             return Response(html.escape(str(error)), media_type="text/html")
         downloader.wake()
+        if preview.back == "/find":  # there may be more to pick there
+            finder.added(preview, title.strip() or preview.title)
+            return Response(headers={"HX-Redirect": "/find"})
     return Response(headers={"HX-Redirect": "/"})
 
 

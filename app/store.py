@@ -40,6 +40,7 @@ CREATE TABLE IF NOT EXISTS albums (
     total      INTEGER NOT NULL,                 -- how many tracks it should have
     dismissed  INTEGER NOT NULL DEFAULT 0,       -- hidden from the Download page
     release    TEXT NOT NULL DEFAULT '',         -- MusicBrainz's id, if its details are used
+    album_group TEXT NOT NULL DEFAULT '',        -- its id for the album, whatever the edition
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 )
 """
@@ -90,8 +91,9 @@ def prepare() -> bool:
             if name not in columns:
                 db.execute(f"ALTER TABLE downloads ADD COLUMN {name} {kind}")
         columns = {row["name"] for row in db.execute("PRAGMA table_info(albums)")}
-        if "release" not in columns:
-            db.execute("ALTER TABLE albums ADD COLUMN release TEXT NOT NULL DEFAULT ''")
+        for name in ("release", "album_group"):
+            if name not in columns:
+                db.execute(f"ALTER TABLE albums ADD COLUMN {name} TEXT NOT NULL DEFAULT ''")
         # Anything cut off by a restart goes back in the queue.
         db.execute("UPDATE downloads SET status = 'waiting' WHERE status = 'working'")
     return new

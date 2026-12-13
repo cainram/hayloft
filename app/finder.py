@@ -139,10 +139,71 @@ _search: Search | Artist | None = None
 _artists: dict[str, list[musicbrainz.Artist]] = {}
 _albums: dict[str, list[musicbrainz.Album]] = {}
 _comparing = threading.Lock()
+_choice = "m4a"  # the format last used here, kept while going through a list
+_added = ""  # the album that was just queued, until the page has said so
 
 
 def current() -> Search | Artist | None:
     return _search
+
+
+def choice() -> str:
+    return _choice
+
+
+def remember_choice(choice: str) -> None:
+    global _choice
+    _choice = choice
+
+
+def added(preview: albums.Preview, title: str) -> None:
+    """After an album is queued, gets the page ready for the next one.
+
+    If it was picked from an artist's list, that list is shown again.
+    """
+    global _added
+    _added = title
+    search = preview.search
+    if search is _search and isinstance(search, Search) and search.artist_id:
+        start_artist(search.artist, search.artist_id)
+
+
+def just_added() -> str:
+    """The album that was just queued. Says it only once."""
+    global _added
+    title, _added = _added, ""
+    return title
+
+
+def held() -> dict[str, albums.Album]:
+    """What Hayloft already has of the things on the page, by their ids there."""
+    mine = [album for album in albums.every() if album.kind == "audio" and album.where]
+    # With several copies, show what is coming first, then a complete one.
+    mine.sort(key=lambda album: (not album.pending, not album.complete))
+    found = {}
+    if isinstance(_search, Artist) and _search.known:
+        for wanted in _search.albums:
+            for album in mine:
+                if _is_it(album, wanted, _search.known.name):
+                    found[wanted.id] = album
+                    break
+    elif isinstance(_search, Search):
+        for album in reversed(mine):
+            found[album.source] = album
+        shown = {result.source for result in _search.shown}
+        found = {source: album for source, album in found.items() if source in shown}
+    return found
+
+
+def _is_it(album: albums.Album, wanted: musicbrainz.Album, artist: str) -> bool:
+    if album.album_group:
+        return album.album_group == wanted.id
+    # Added before that id was kept, or without a match: go by the names.
+    return (
+        musicbrainz.same_name(album.title, wanted.title)
+        and musicbrainz.same_name(album.artist, artist)
+        and (not album.year or not wanted.year or album.year == wanted.year)
+    )
 
 
 def start_artist(name: str, artist_id: str = "") -> Artist:
@@ -181,7 +242,9 @@ def open_result(source: str, choice: str) -> albums.Preview:
             )
             if found.matches:
                 albums.use(found, 0)
-    found.back = "/find"
+    found.back, found.search = "/find", _search
+    if known:
+        found.group = _search.album_id
     return found
 
 
