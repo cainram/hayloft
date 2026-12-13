@@ -245,3 +245,6 @@ span.play { visibility: hidden; }
 /* An artist's albums on the Find page */
 .back-to { margin-bottom: 1rem; }
 .others { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
+
+/* Hayloft's version, under the last card in Settings */
+.version { margin: 1.5rem 0 0; text-align: center; }

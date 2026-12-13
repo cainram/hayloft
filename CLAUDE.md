@@ -19,6 +19,15 @@ asking.
 - The owner tests it and merges it. Claude never merges.
 - Claude tests what it can first, and says plainly what it couldn't test.
 
+## Releases
+
+Versions are year.month.fix, such as 26.12.0; the plan has the rule. Make one only
+when the owner asks:
+
+1. Set `VERSION` in `app/config.py`, in a pull request.
+2. Once it is merged, tag `main` as `v26.12.0` and publish a GitHub release with
+   notes in plain words: what is new, and how to update.
+
 ## Testing
 
 The computer itself only has Docker, so run the checks in there:
@@ -62,7 +71,8 @@ its library and cookies are real.
 - **Gentle on MusicBrainz.** At most 1 request per second. Identify the app by
   name and its GitHub page, never an email.
 - **No community scaffolding.** No contribution guides, issue templates, codes
-  of conduct, badges or changelogs.
+  of conduct, badges or changelogs. What is new goes in the notes of each GitHub
+  release.
 - **No real music.** Tests, examples and pull requests use invented artists, albums
   and links.
 

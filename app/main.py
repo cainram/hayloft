@@ -36,7 +36,7 @@ from . import (
     updates,
     welcome,
 )
-from .config import DOWNLOADS
+from .config import DOWNLOADS, VERSION
 from .links import LinkError
 
 log = logging.getLogger("uvicorn.error")
@@ -64,7 +64,8 @@ async def lifespan(_: FastAPI):
         welcome.begin()
     downloader.prepare()
     log.info(
-        "Hayloft started with yt-dlp %s. Cookies: %s. Free disk space: %s",
+        "Hayloft %s started with yt-dlp %s. Cookies: %s. Free disk space: %s",
+        VERSION,
         updates.current(),
         "yes" if cookies.status()["present"] else "none",
         file_size(shutil.disk_usage(DOWNLOADS).free),
@@ -503,6 +504,7 @@ def settings_page(request: Request):
             "secret_key": cookies.secret_key(),
             "yt_dlp": updates.status(),
             "trash_count": len(store.trash()),
+            "version": VERSION,
         },
         headers={"Cache-Control": "no-store"},
     )

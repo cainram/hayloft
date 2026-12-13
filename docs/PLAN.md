@@ -38,6 +38,7 @@ Changed only with the owner's agreement.
 | License | GPL v3. |
 | Port | Chosen when installing. A new install suggests 80, so that the server's address is enough, or 8080 if 80 is taken. Changed by running the install script again, not on a Settings page. Settings shows the app's address, read-only. |
 | Checking albums | MusicBrainz (free, no key; about 1 request per second; the app identifies itself by name and GitHub page, never an email). Covers from the Cover Art Archive. Sound fingerprinting (AcoustID) is a possible later extra. |
+| Versions | Year.month.fix, the way Ubuntu does it. 26.12.0 is the first release of December 2026, and the last number counts the later ones in that month. The first release in a later month starts over at .0, such as 27.02.0. Tags are written `v26.12.0`. A release is made only when the owner asks for one, with its notes on GitHub. The number is in `app/config.py`, and shown at the bottom of Settings. |
 | Cookies | A small Chrome extension sends YouTube's cookies to the app, automatically and by button. |
 | Updating yt-dlp | Automatic every day, and a button on the Settings page. A JavaScript runtime such as Deno is installed alongside it, because YouTube now needs one. |
 | Logs | Kept in `data/logs`, so they survive updates: at most 50 MB, the oldest dropped first. They record downloads, albums, MusicBrainz, cookies arriving or expiring, the Trash, updates and every error, but never the cookies themselves, the secret key or anyone's network address. |
