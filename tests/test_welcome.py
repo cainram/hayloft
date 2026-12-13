@@ -53,3 +53,10 @@ class Welcome(unittest.TestCase):
         again = self.client.post("/settings/welcome", headers=HX)
         self.assertEqual(again.headers["hx-redirect"], "/welcome")
         self.assertEqual(len(welcome.cards()), 3)
+
+    def test_the_order_of_the_menu(self):
+        store.prepare()
+        welcome.begin()
+        page = self.client.get("/library").text
+        places = [page.index(f'<a href="{link}"') for link in ("/welcome", "/find", "/", "/library")]
+        self.assertEqual(places, sorted(places))

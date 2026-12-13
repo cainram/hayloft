@@ -265,3 +265,58 @@ class OnThePage(test_albums.Pretend):
         self.assertNotIn("Closest", text)
         self.assertNotIn("Check again", text)
 
+
+
+class ByName(unittest.TestCase):
+    def ask(self, go_on, **question):
+        self.asked.append(question)
+        if "query" in question:
+            return {"releases": self.found}
+        pages = self.pages[question["release-group"]]
+        if question["offset"] and self.breaks:
+            raise musicbrainz.Unreachable
+        return {"release-count": 5, "releases": pages[question["offset"]:][:2]}
+
+    def setUp(self):
+        self.asked, self.breaks = [], False
+        single = release("Songs", group="single")
+        single["release-group"]["primary-type"] = "Single"
+        album = release("One", "Two", group="album")
+        album["release-group"]["primary-type"] = "Album"
+        self.found = [single, release("X", name="Nothing Like It", group="no"), album]
+        self.pages = {"album": [album] * 5, "single": [single]}
+        patch = mock.patch.object(musicbrainz, "_ask", self.ask)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def test_the_album_goes_before_a_single_of_the_same_name(self):
+        found = musicbrainz.editions("Songs", "Band")
+        self.assertEqual([len(edition.songs) for edition in found], [2] * 5)
+        self.assertEqual([question.get("release-group") for question in self.asked],
+                         [None, "album", "album", "album"])
+
+    def test_several_albums_with_the_same_name(self):
+        twin = release("Red", "Blue", "Green", group="twin")
+        twin["release-group"]["primary-type"] = "Album"
+        self.found.append(twin)
+        self.pages["twin"] = [twin]
+        found = musicbrainz.editions("Songs", "Band")
+        self.assertEqual([len(edition.songs) for edition in found], [2, 2, 3])
+
+    def test_part_of_an_answer_will_do(self):
+        self.breaks = True
+        self.assertEqual(len(musicbrainz.editions("Songs", "Band")), 2)
+
+    def test_nothing_like_it(self):
+        self.assertEqual(musicbrainz.editions("Zebra", "Band"), [])
+        self.assertEqual(len(self.asked), 2)
+
+    def test_names_an_album(self):
+        for title, album, answer in [
+            ("The Band - Sóngs of the Sea (Full Album)", "Songs of the Sea", True),
+            ("songs of the see", "Songs of the Sea", True),
+            ("Live in Town", "Songs of the Sea", False),
+            ("Volume 2", "Volume 1", False),
+            ("", "Songs", False),
+        ]:
+            self.assertEqual(musicbrainz.names_album(title, album), answer, title)

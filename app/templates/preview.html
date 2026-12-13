@@ -2,7 +2,7 @@
 {% block title %}{{ preview.title }}{% endblock %}
 {% set noun = "track" if preview.kind == "audio" else "video" %}
 {% block content %}
-<a class="button back" href="/">← Back</a>
+<a class="button back" href="{{ preview.back }}">← Back</a>
 <form class="card album" hx-post="/preview/{{ preview.token }}" hx-target="#message" hx-disabled-elt="find button">
   {% if preview.cover %}
   <img src="/preview/{{ preview.token }}/cover?{{ preview.chosen }}" alt="Cover">
@@ -37,7 +37,7 @@
         <p class="problem">Only {{ preview.available }} of {{ preview.total }} can be downloaded.</p>
         {% endif %}
       </div>
-      {% if preview.music_videos %}<a class="button" href="/">Cancel</a>{% endif %}
+      {% if preview.music_videos %}<a class="button" href="{{ preview.back }}">Cancel</a>{% endif %}
       <button class="button main" id="download" type="submit"{% if not preview.available %} disabled{% endif %}>Download</button>
     </div>
   </div>

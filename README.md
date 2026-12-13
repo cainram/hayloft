@@ -1,9 +1,9 @@
 # Hayloft
 
 A web app for your own server that downloads YouTube videos, albums and
-playlists, as video or as audio only. It checks albums with MusicBrainz, then
-names, numbers and tags them in the standard way, ready to be moved to wherever
-you keep your media.
+playlists, as video or as audio only. It finds albums by their name and checks
+them with MusicBrainz. Then it names, numbers and tags them in the standard way,
+ready to be moved to wherever you keep your media.
 
 It is made for one person, on a home network, using a desktop browser.
 

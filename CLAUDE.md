@@ -38,7 +38,8 @@ its library and cookies are real.
 - **Desktop first.** This is a desktop web app. Don't spend time on phone
   layouts or phone testing.
 - **Black, white and gray,** in a light and a dark theme. Red is only for
-  problems and delete. Check both themes when changing how a page looks.
+  problems and delete. The marks on the Find page are green and yellow. Check
+  both themes when changing how a page looks.
 - **Assume the owner is competent.** No "are you sure?": the Trash is the
   safety net. The one exception is trashing several things at once in the Loft.
 - Maintenance and diagnostics go on the Settings page, not the everyday pages.

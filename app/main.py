@@ -26,6 +26,7 @@ from . import (
     albums,
     cookies,
     downloader,
+    finder,
     library,
     links,
     logs,
@@ -219,6 +220,40 @@ def remove_download(request: Request, download_id: int):
     if row and row["status"] != "done":
         store.remove(download_id)
     return downloads(request)
+
+
+@app.get("/find")
+def find_page(request: Request):
+    return templates.TemplateResponse(request, "find.html", {"search": finder.current()})
+
+
+@app.get("/find/results")
+def find_results(request: Request):
+    return templates.TemplateResponse(request, "_found.html", {"search": finder.current()})
+
+
+@app.post("/find")
+def find_album_on_youtube(
+    request: Request,
+    artist: Annotated[str, Form(max_length=200)] = "",
+    album: Annotated[str, Form(max_length=200)] = "",
+):
+    if artist.strip() and album.strip():
+        finder.start(artist, album)
+    return find_results(request)
+
+
+@app.post("/find/preview")
+def preview_found(
+    source: Annotated[str, Form()],
+    audio_format: Annotated[Literal["m4a", "mp3"], Form()] = "m4a",
+):
+    try:
+        link = links.read(f"https://www.youtube.com/playlist?list={quote(source)}")
+        preview = finder.open_result(link.id, audio_format)
+    except LinkError as error:
+        return Response(html.escape(str(error)), media_type="text/html")
+    return Response(headers={"HX-Redirect": f"/preview/{preview.token}"})
 
 
 @app.get("/preview/{token}")

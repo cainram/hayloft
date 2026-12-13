@@ -8,6 +8,8 @@
   --strong: #1a1a1a;
   --on-strong: #ffffff;
   --problem: #b3261e;
+  --fits: #2e7d32;
+  --differs: #f7c325;
 }
 
 :root[data-theme="dark"] {
@@ -20,6 +22,8 @@
   --strong: #ededed;
   --on-strong: #121212;
   --problem: #ff8a80;
+  --fits: #43a047;
+  --differs: #f7c325;
 }
 
 * { box-sizing: border-box; }
@@ -216,3 +220,24 @@ span.play { visibility: hidden; }
 #player.broken input, #player.broken .time { display: none; }
 #player.broken .title { white-space: normal; }
 #player[hidden] { display: none; }
+
+/* Find */
+#find .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+#found { margin-top: 1.5rem; }
+#found ul { margin: 0; padding: 0; list-style: none; }
+#found .thumb { background: var(--line); }
+
+/* How well a result fits: checking, fits, differs or unknown */
+.mark { flex: none; width: 1.75rem; height: 1.75rem; margin-right: 0.15rem; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.mark .shape { stroke: none; }
+.mark.fits .shape { fill: var(--fits); }
+.mark.differs { stroke: #1a1a1a; }
+.mark.differs .shape { fill: var(--differs); stroke: var(--differs); }
+.mark.unknown { stroke: var(--quiet); stroke-width: 1.8; }
+.mark.unknown .shape { stroke: var(--line); }
+.mark.checking { stroke: var(--text); animation: turn 1s linear infinite; }
+.mark .track { stroke: var(--line); }
+@keyframes turn { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .mark.checking { animation-duration: 6s; } }
+.verdict { font-size: 0.9rem; }
+.verdict.good { font-weight: 600; }

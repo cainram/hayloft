@@ -10,7 +10,7 @@ import urllib.error
 import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass
-from difflib import SequenceMatcher
+from difflib import SequenceMatcher, get_close_matches
 from functools import cached_property, lru_cache
 from urllib.parse import urlencode
 
@@ -188,6 +188,52 @@ def find(
     return best(matches)
 
 
+def editions(
+    title: str, artist: str, wanted: Callable[[], bool] = lambda: True
+) -> list[Edition]:
+    """The editions of an album that is known only by its name. Can be empty."""
+    start = time.monotonic()
+
+    def go_on() -> bool:
+        return wanted() and time.monotonic() - start < PATIENCE
+
+    groups: list[str] = []
+    for query in _queries_by_name(title, artist):
+        if groups := _groups_named(title, _ask(go_on, query=query, limit=50)):
+            break
+    found: list[Edition] = []
+    for group in groups:
+        offset = 0
+        # A famous album can have a hundred editions, so stop at a few pages.
+        for _ in range(3 if len(groups) == 1 else 1):
+            try:
+                page = _ask(
+                    go_on,
+                    **{"release-group": group},
+                    inc="recordings+artist-credits+media+release-groups",
+                    limit=100,
+                    offset=offset,
+                )
+            except Unreachable:
+                if found:
+                    return found  # enough to go on
+                raise
+            releases = page.get("releases", [])
+            found += [_edition(release) for release in releases]
+            offset += len(releases)
+            if not releases or offset >= page.get("release-count", 0):
+                break
+    return found
+
+
+def names_album(title: str, album: str) -> bool:
+    """Whether a title on YouTube holds the album's name, small slips allowed."""
+    words = _plain(title).split()
+    wanted = _plain(album).split()
+    found = sum(bool(get_close_matches(word, words, 1, 0.8)) for word in wanted)
+    return found * 10 >= len(wanted) * 7
+
+
 def best(matches: list[Match]) -> list[Match]:
     """The best fit, or up to three that fit equally well but differ."""
     if not matches:
@@ -249,6 +295,33 @@ def _queries(title: str, artist: str, count: int):
         if words := re.findall(r"\w+", title.lower()):
             yield f"release:({' '.join(words)}) AND artist:{_quoted(artist)}"
         yield f"artist:{_quoted(artist)} AND tracks:{count}"
+
+
+def _queries_by_name(title: str, artist: str):
+    """The same, when there are no tracks to go by."""
+    if artist.casefold() in ("various artists", "various"):
+        by = f"arid:{VARIOUS}"
+    else:
+        by = f"artist:{_quoted(artist)}"
+    yield f"release:{_quoted(title)} AND {by}"
+    if words := re.findall(r"\w+", title.lower()):
+        yield f"release:({' '.join(words)}) AND {by}"
+
+
+def _groups_named(title: str, found: dict) -> list[str]:
+    """The albums from a search with the closest name.
+
+    Usually that is one. Some bands have several albums with the same name.
+    """
+    wanted, ranks = _plain(title), {}
+    for release in found.get("releases", []):
+        group = release["release-group"]
+        alike = round(_alike(_plain(release["title"]), wanted), 1)
+        real = group.get("primary-type") == "Album" and not group.get("secondary-types")
+        if alike >= 0.6:
+            ranks[group["id"]] = min(ranks.get(group["id"], (0, True)), (-alike, not real))
+    top = min(ranks.values(), default=None)
+    return [group for group, rank in ranks.items() if rank == top][:6]
 
 
 def _clean_title(title: str) -> str:

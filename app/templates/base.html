@@ -17,7 +17,7 @@
       {% if cleared %}
       <a href="/welcome"{% if request.url.path == "/welcome" %} aria-current="page"{% endif %}>Welcome {% include "_welcome_count.html" %}</a>
       {% endif %}
-      {% for address, label in [("/", "Download"), ("/library", "Loft")] %}
+      {% for address, label in [("/find", "Find"), ("/", "Download"), ("/library", "Loft")] %}
       <a href="{{ address }}"{% if request.url.path == address or (address != "/" and request.url.path.startswith(address)) %} aria-current="page"{% endif %}>{{ label }}</a>
       {% endfor %}
       <a class="icon" href="/settings" aria-label="Settings" title="Settings"{% if request.url.path == "/settings" %} aria-current="page"{% endif %}>
