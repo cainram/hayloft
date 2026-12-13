@@ -177,7 +177,8 @@ Changed only with the owner's agreement.
   "Update now" on the Settings page. A new version is tried out first, and only
   used if Hayloft works with it. Hayloft then restarts itself, never in the
   middle of a download.
-- **Welcome page:** a new install opens on it the first time. Its cards explain
+- **Welcome page:** a new install opens on it the first time. The first card says
+  what Hayloft does and asks to go through the others. Those explain
   the YouTube cookies, MusicBrainz, and the Download and Loft pages. "Got it"
   clears a card, and a badge in the menu counts them, such as "1/3". When all are
   cleared, the page leaves the menu. A card at the bottom of Settings brings it

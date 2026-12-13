@@ -31,8 +31,10 @@ class Welcome(unittest.TestCase):
         welcome.begin()
         self.client.get("/library")  # how the installer checks that Hayloft runs
         self.assertEqual(self.client.get("/").headers["location"], "/welcome")
-        self.assertEqual(self.client.get("/welcome").text.count("Got it"), 3)
-        self.assertIn("See these cards again", self.client.get("/welcome").text)
+        self.assertEqual(self.client.get("/welcome").text.count(">Got it</button>"), 3)
+        page = self.client.get("/welcome").text
+        self.assertLess(page.index("Welcome to Hayloft"), page.index(">Got it</button>"))
+        self.assertIn("See these cards again", page)
         page = self.client.get("/")
         self.assertEqual(page.status_code, 200)
         self.assertIn(">0/3<", page.text)
