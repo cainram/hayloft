@@ -29,6 +29,7 @@ class Welcome(unittest.TestCase):
     def test_hayloft_opens_on_it_only_once(self):
         store.prepare()
         welcome.begin()
+        self.client.get("/library")  # how the installer checks that Hayloft runs
         self.assertEqual(self.client.get("/").headers["location"], "/welcome")
         self.assertEqual(self.client.get("/welcome").text.count("Got it"), 3)
         self.assertIn("See these cards again", self.client.get("/welcome").text)

@@ -159,9 +159,10 @@ output="$("${docker[@]}" compose up --detach 2>&1)" || stop "$output
 
 Hayloft couldn't be started. The lines above say why."
 
+# Not the front page: opening that counts as the first visit, which gets Welcome.
 started() {
   "${docker[@]}" compose exec -T hayloft python -c \
-    "import urllib.request as u; u.urlopen('http://127.0.0.1:8080/', timeout=5)" </dev/null >/dev/null 2>&1
+    "import urllib.request as u; u.urlopen('http://127.0.0.1:8080/library', timeout=5)" </dev/null >/dev/null 2>&1
 }
 for _ in $(seq 30); do
   if started; then ready=yes; break; fi
