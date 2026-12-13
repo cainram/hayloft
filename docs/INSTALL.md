@@ -85,7 +85,7 @@ playlist and click **Download** at the top to get it all as one zip file. To
 get several at once, check their boxes and click **Download** in the bar that
 appears.
 
-To check how an album sounds first, open it and click **Play** beside a track.
+To check how an album sounds first, open it and click the play icon beside a track.
 
 You can also copy files straight from the downloads folder, which is laid out
 like this:

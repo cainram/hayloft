@@ -91,7 +91,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (!bar) return;
   const sound = new Audio();
   const buttons = [...document.querySelectorAll("[data-play]")];
-  const [toggle, title, slider] = ["button", ".title", "input"].map((part) => bar.querySelector(part));
+  const [toggle, title, slider] = [".play", ".title", "input"].map((part) => bar.querySelector(part));
   const [passed, length] = bar.querySelectorAll(".time");
   let current = null;
 
@@ -100,8 +100,10 @@ document.addEventListener("DOMContentLoaded", () => {
   function show() {
     const playing = !sound.paused && !sound.error;
     for (const button of [...buttons, toggle]) {
-      const word = playing && (button === current || button === toggle) ? "Pause" : "Play";
-      button.textContent = word;
+      const active = playing && (button === current || button === toggle);
+      const word = active ? "Pause" : "Play";
+      button.classList.toggle("playing", active);
+      button.title = word;
       button.setAttribute("aria-label", `${word} ${(button === toggle ? current : button)?.dataset.title ?? ""}`);
     }
     slider.max = sound.duration || 0;
@@ -126,6 +128,14 @@ document.addEventListener("DOMContentLoaded", () => {
     button.addEventListener("click", () => (button === current && !sound.paused ? sound.pause() : play(button)));
   }
   toggle.addEventListener("click", () => (sound.paused ? play(current) : sound.pause()));
+  bar.querySelector(".close").addEventListener("click", () => {
+    sound.pause();
+    sound.removeAttribute("src");
+    sound.load();
+    current = null;
+    bar.hidden = true;
+    show();
+  });
   slider.addEventListener("input", () => (sound.currentTime = slider.value));
   for (const change of ["play", "pause", "timeupdate", "durationchange"]) sound.addEventListener(change, show);
   sound.addEventListener("ended", () => {

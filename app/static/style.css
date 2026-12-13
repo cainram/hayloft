@@ -198,7 +198,17 @@ li { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.6rem; pad
 #picked .main { margin-left: 0; }
 
 /* Playing an album's tracks, to check them */
-.play { min-width: 5.25rem; }
+.play, .close { flex: none; width: 2.2rem; height: 2.2rem; padding: 0.3rem; border: 0; border-radius: 50%; background: none; color: var(--text); cursor: pointer; }
+.play:hover, .close:hover { background: var(--page); }
+span.play { visibility: hidden; }
+.play svg, .close svg { display: block; width: 100%; height: 100%; }
+.play svg { fill: currentColor; }
+.play .stop, .play.playing .start { display: none; }
+.play.playing .stop { display: inline; }
+.close { color: var(--quiet); }
+.close:hover { color: var(--text); }
+.close svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.tracks .play + .number { width: 1.5rem; }
 #player { display: flex; align-items: center; gap: 0.8rem; margin-top: 1rem; padding: 0.75rem 1rem; }
 #player .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #player .time { flex: none; min-width: 2.6rem; color: var(--quiet); text-align: center; font-size: 0.9rem; font-variant-numeric: tabular-nums; }

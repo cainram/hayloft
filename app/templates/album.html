@@ -1,5 +1,8 @@
 {% extends "base.html" %}
 {% block title %}{{ album.title }}{% endblock %}
+{% macro play_icon() %}
+<svg viewBox="0 0 24 24" aria-hidden="true"><path class="start" d="M8 5.2v13.6L19 12z"/><path class="stop" d="M7 5.5h3.6v13H7zM13.4 5.5H17v13h-3.6z"/></svg>
+{% endmacro %}
 {% block content %}
 <a class="button back" href="/library">← Back</a>
 <section class="card album">
@@ -27,6 +30,11 @@
 <ol class="tracks">
   {% for track in album.tracks %}
   <li>
+    {% if album.kind == "audio" %}
+    {% if track.status == "done" %}
+    <button class="play" type="button" data-play="/library/{{ track.id }}/file" data-title="{{ track.title }}" aria-label="Play {{ track.title }}">{{ play_icon() }}</button>
+    {% else %}<span class="play"></span>{% endif %}
+    {% endif %}
     <span class="number">{{ track.number }}</span>
     <div class="about">
       <p>{{ track.title }}</p>
@@ -35,9 +43,6 @@
     </div>
     {% if track.status == "done" %}
     <span class="time">{{ track.size | file_size }}</span>
-    {% if album.kind == "audio" %}
-    <button class="button play" type="button" data-play="/library/{{ track.id }}/file" data-title="{{ track.title }}" aria-label="Play {{ track.title }}">Play</button>
-    {% endif %}
     <a class="button" href="/library/{{ track.id }}/file" download>Download</a>
     {% endif %}
   </li>
@@ -46,11 +51,14 @@
 
 {% if album.kind == "audio" %}
 <div id="player" class="card floating" hidden>
-  <button class="button play" type="button">Pause</button>
+  <button class="play" type="button">{{ play_icon() }}</button>
   <p class="title"></p>
   <span class="time">0:00</span>
   <input type="range" min="0" max="0" value="0" step="0.1" aria-label="Place in the track" autocomplete="off">
   <span class="time">0:00</span>
+  <button class="close" type="button" aria-label="Close the player" title="Close">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m8.7 8.7 6.6 6.6m0-6.6-6.6 6.6"/></svg>
+  </button>
 </div>
 {% endif %}
 {% endblock %}
