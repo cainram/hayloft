@@ -25,19 +25,17 @@ about 20 minutes, most of it waiting.
 
 1. Open a terminal on the server. From another computer, that is usually
    `ssh yourname@your-server`.
-2. Install Git, the tool that fetches Hayloft's code:
+2. Start the installer. It puts Hayloft in a folder called `hayloft` in your home
+   folder:
 
    ```
-   sudo apt update && sudo apt install -y git curl
+   curl -fsSL https://raw.githubusercontent.com/cainram/hayloft/main/install.sh | bash
    ```
 
-3. Fetch Hayloft and start the installer:
+   If it says `curl: command not found`, run `sudo apt update && sudo apt install -y curl`
+   first.
 
-   ```
-   git clone https://github.com/cainram/hayloft.git && cd hayloft && ./install.sh
-   ```
-
-4. Answer two questions. Pressing Enter accepts the answer in brackets.
+3. Answer two questions. Pressing Enter accepts the answer in brackets.
    - **Port for Hayloft's address.** A port is like an apartment number: it
      tells apart the programs on one server. Browsers use 80 by themselves, so
      with 80 the server's address is all you type. If something else on the

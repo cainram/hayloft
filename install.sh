@@ -2,7 +2,6 @@
 # Installs Hayloft on this server. Run it again to change the port or to finish
 # an update: your library and settings are kept.
 set -euo pipefail
-cd "$(dirname "$(readlink -f "$0")")"
 
 say() { printf '%s\n' "$*"; }
 stop() { printf '\n%s\n' "$*" >&2; exit 1; }
@@ -22,6 +21,31 @@ again() { [ -z "${ended:-}" ] || stop "$1"; say "$1"; }
 
 [ "$(uname -s)" = Linux ] || stop "Hayloft installs on a Linux server, such as Ubuntu or Debian."
 [ "$EUID" -eq 0 ] || command -v sudo >/dev/null || stop "Please run this as root: sudo isn't installed here."
+
+# Started straight from the internet, with curl: there is no Hayloft here yet.
+# Fetch it, or the newest version of it, and go on with the script in there.
+if [ ! -f "${BASH_SOURCE[0]:-}" ]; then
+  if ! command -v git >/dev/null; then
+    command -v apt-get >/dev/null || stop "Please install git first, and run this again."
+    say "Installing Git, which fetches Hayloft."
+    { as_root apt-get update -qq && as_root apt-get install -y -qq git; } >/dev/null \
+      || stop "Git couldn't be installed. The lines above say why."
+  fi
+  home="$HOME/hayloft"
+  if [ -d "$home/.git" ] && [ -f "$home/install.sh" ]; then
+    say "Hayloft is already in $home. Fetching the newest version."
+    git -C "$home" pull --quiet --ff-only || stop "The newest version couldn't be fetched. The lines above say why."
+  elif [ -e "$home" ]; then
+    stop "There is already something else called $home. Move it away, and run this again."
+  else
+    say "Fetching Hayloft into $home."
+    git clone --quiet https://github.com/cainram/hayloft.git "$home" || stop "Hayloft couldn't be fetched. The lines above say why."
+  fi
+  # The answers come from the keyboard, because the script itself came in by pipe.
+  if (: </dev/tty) 2>/dev/null; then exec "$home/install.sh" </dev/tty; fi
+  exec "$home/install.sh" </dev/null
+fi
+cd "$(dirname "$(readlink -f "$0")")"
 
 # --- Docker ----------------------------------------------------------------
 

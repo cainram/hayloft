@@ -7,7 +7,17 @@ you keep your media.
 
 It is made for one person, on a home network, using a desktop browser.
 
-**[Install Hayloft](docs/INSTALL.md)**
+## Install
+
+On a server running Ubuntu or Debian:
+
+```
+curl -fsSL https://raw.githubusercontent.com/cainram/hayloft/main/install.sh | bash
+```
+
+It installs Docker if it's missing, asks two questions, and ends with the address
+to open. The **[install guide](docs/INSTALL.md)** explains each step, and how to
+add your YouTube cookies, update and uninstall.
 
 > [!WARNING]
 > **Never make Hayloft reachable from the internet.** It has no login: anyone who
