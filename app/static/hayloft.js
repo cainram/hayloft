@@ -83,3 +83,60 @@ document.addEventListener("htmx:afterRequest", (event) => {
 });
 document.addEventListener("htmx:afterSwap", showPicked);
 addEventListener("pageshow", showPicked);
+
+// Playing an album's tracks, to check how they sound before taking them away.
+// Goes on to the next track by itself, and stops when the page is left.
+document.addEventListener("DOMContentLoaded", () => {
+  const bar = document.getElementById("player");
+  if (!bar) return;
+  const sound = new Audio();
+  const buttons = [...document.querySelectorAll("[data-play]")];
+  const [toggle, title, slider] = ["button", ".title", "input"].map((part) => bar.querySelector(part));
+  const [passed, length] = bar.querySelectorAll(".time");
+  let current = null;
+
+  const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+
+  function show() {
+    const playing = !sound.paused && !sound.error;
+    for (const button of [...buttons, toggle]) {
+      const word = playing && (button === current || button === toggle) ? "Pause" : "Play";
+      button.textContent = word;
+      button.setAttribute("aria-label", `${word} ${(button === toggle ? current : button)?.dataset.title ?? ""}`);
+    }
+    slider.max = sound.duration || 0;
+    slider.value = sound.currentTime;
+    passed.textContent = clock(sound.currentTime);
+    length.textContent = clock(sound.duration || 0);
+  }
+
+  function play(button) {
+    if (button !== current || sound.error) {
+      current = button;
+      sound.src = button.dataset.play;
+      title.textContent = button.dataset.title;
+      title.classList.remove("problem");
+      bar.classList.remove("broken");
+      bar.hidden = false;
+    }
+    sound.play().catch(() => {}); // the "error" below says what went wrong
+  }
+
+  for (const button of buttons) {
+    button.addEventListener("click", () => (button === current && !sound.paused ? sound.pause() : play(button)));
+  }
+  toggle.addEventListener("click", () => (sound.paused ? play(current) : sound.pause()));
+  slider.addEventListener("input", () => (sound.currentTime = slider.value));
+  for (const change of ["play", "pause", "timeupdate", "durationchange"]) sound.addEventListener(change, show);
+  sound.addEventListener("ended", () => {
+    const next = buttons[buttons.indexOf(current) + 1];
+    if (next) play(next);
+  });
+  sound.addEventListener("error", () => {
+    title.textContent = `“${current.dataset.title}” can't be played. Its file may be gone or damaged.`;
+    title.classList.add("problem");
+    bar.classList.add("broken");
+    show();
+  });
+  addEventListener("pagehide", () => sound.pause());
+});

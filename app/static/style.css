@@ -193,6 +193,16 @@ li { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.6rem; pad
 
 /* Picking several things in the Loft */
 .pick { flex: none; width: 1.15rem; height: 1.15rem; margin: 0 0.3rem 0 0; accent-color: var(--strong); cursor: pointer; }
-#picked { position: sticky; bottom: 1rem; border-color: var(--strong); box-shadow: 0 4px 16px rgb(0 0 0 / 0.2); }
-#picked[hidden] { display: none; }
+.floating { position: sticky; bottom: 1rem; border-color: var(--strong); box-shadow: 0 4px 16px rgb(0 0 0 / 0.2); }
+.floating[hidden] { display: none; }
 #picked .main { margin-left: 0; }
+
+/* Playing an album's tracks, to check them */
+.play { min-width: 5.25rem; }
+#player { display: flex; align-items: center; gap: 0.8rem; margin-top: 1rem; padding: 0.75rem 1rem; }
+#player .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#player .time { flex: none; min-width: 2.6rem; color: var(--quiet); text-align: center; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+#player input { flex: 1; min-width: 0; margin: 0; accent-color: var(--strong); cursor: pointer; }
+#player.broken input, #player.broken .time { display: none; }
+#player.broken .title { white-space: normal; }
+#player[hidden] { display: none; }

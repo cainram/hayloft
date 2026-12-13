@@ -441,7 +441,9 @@ def library_file(download_id: int):
     path = DOWNLOADS / row["path"]
     if not path.is_file():
         raise HTTPException(404, "This file is no longer in the downloads folder.")
-    return FileResponse(path, filename=path.name)
+    # Python doesn't know M4A everywhere, and browsers want to before playing it.
+    kind = "audio/mp4" if path.suffix == ".m4a" else None
+    return FileResponse(path, filename=path.name, media_type=kind)
 
 
 def settings_context(message: str = "", problem: str = "") -> dict:

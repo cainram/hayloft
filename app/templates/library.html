@@ -8,7 +8,7 @@
 
 {% include "_library_list.html" %}
 
-<div id="picked" class="card row" hidden>
+<div id="picked" class="card row floating" hidden>
   <p role="status"></p>
   <button class="button clear" type="button">Clear</button>
   <button class="button danger" type="button" hx-delete="/library" hx-vals="js:{item: [...picked]}"

@@ -35,9 +35,22 @@
     </div>
     {% if track.status == "done" %}
     <span class="time">{{ track.size | file_size }}</span>
+    {% if album.kind == "audio" %}
+    <button class="button play" type="button" data-play="/library/{{ track.id }}/file" data-title="{{ track.title }}" aria-label="Play {{ track.title }}">Play</button>
+    {% endif %}
     <a class="button" href="/library/{{ track.id }}/file" download>Download</a>
     {% endif %}
   </li>
   {% endfor %}
 </ol>
+
+{% if album.kind == "audio" %}
+<div id="player" class="card floating" hidden>
+  <button class="button play" type="button">Pause</button>
+  <p class="title"></p>
+  <span class="time">0:00</span>
+  <input type="range" min="0" max="0" value="0" step="0.1" aria-label="Place in the track" autocomplete="off">
+  <span class="time">0:00</span>
+</div>
+{% endif %}
 {% endblock %}
