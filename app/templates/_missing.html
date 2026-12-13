@@ -1,0 +1,6 @@
+{% for track in album.missing if track.status == "failed" %}
+<p class="problem">{{ track.number }}. {{ track.title }}: {{ track.error }}</p>
+{% endfor %}
+{% if album.hidden %}
+<p class="problem">YouTube is hiding {{ album.hidden }} of the {{ album.noun }}.</p>
+{% endif %}

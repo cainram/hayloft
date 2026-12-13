@@ -1,0 +1,13 @@
+{# Keeps itself current while an update is under way, also across the restart. #}
+<div id="yt-dlp" class="row"{% if yt_dlp.busy or yt_dlp.ready %} hx-get="/settings/yt-dlp" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
+  <div role="status">
+    <p>Version {{ yt_dlp.version }}</p>
+    {% if yt_dlp.busy %}<p class="detail">Looking for a newer version…</p>
+    {% elif yt_dlp.ready and yt_dlp.asked %}<p class="detail">Updating. This takes a few seconds, or until the current download is done.</p>
+    {% elif yt_dlp.ready %}<p class="detail">A newer version is ready. Hayloft switches to it when nobody is using it.</p>
+    {% elif yt_dlp.problem %}<p class="problem">{{ yt_dlp.problem }}</p>
+    {% elif yt_dlp.checked %}<p class="detail">This is the newest version.</p>
+    {% endif %}
+  </div>
+  <button class="button" type="button" hx-post="/settings/yt-dlp" hx-target="#yt-dlp" hx-swap="outerHTML"{% if yt_dlp.busy or (yt_dlp.ready and yt_dlp.asked) %} disabled{% endif %}>Update now</button>
+</div>

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}{{ album.title }}{% endblock %}
+{% block content %}
+<a class="button back" href="/library">← Back</a>
+<section class="card album">
+  {% if album.cover %}<img src="/library/albums/{{ album.id }}/cover" alt="Cover">{% endif %}
+  <div>
+    <h1>{{ album.title }}</h1>
+    {% if album.artist %}<p>{{ album.artist }}{% if album.year %} · {{ album.year }}{% endif %}</p>{% endif %}
+    <p class="detail">{{ album.count }} · {{ choice_names[album.choice] }} · {{ album.size | file_size }}</p>
+    {% if not album.complete %}
+    <p class="problem">{{ "Still downloading." if album.pending else "Incomplete." }}</p>
+    {% include "_missing.html" %}
+    {% endif %}
+    <div class="row bottom">
+      <div>
+        <a class="button main" href="/library/albums/{{ album.id }}/zip" download>Download</a>
+      </div>
+      {% if album.retryable %}
+      <button class="button" type="button" hx-post="/albums/{{ album.id }}/retry">Retry missing</button>
+      {% endif %}
+      <button class="button danger" type="button" hx-delete="/library/albums/{{ album.id }}">Trash</button>
+    </div>
+  </div>
+</section>
+
+<ol class="tracks">
+  {% for track in album.tracks %}
+  <li>
+    <span class="number">{{ track.number }}</span>
+    <div class="about">
+      <p>{{ track.title }}</p>
+      {% if track.status != "done" %}<p class="problem">{{ "Waiting…" if track.status in ("waiting", "working") else "Missing" }}</p>
+      {% elif track.artist and album.artist and track.artist != album.artist %}<p class="detail">{{ track.artist }}</p>{% endif %}
+    </div>
+    {% if track.status == "done" %}
+    <span class="time">{{ track.size | file_size }}</span>
+    <a class="button" href="/library/{{ track.id }}/file" download>Download</a>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ol>
+{% endblock %}

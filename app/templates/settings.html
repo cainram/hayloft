@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% macro copyable(id, label, value) %}
+<div class="field">
+  <label class="above" for="{{ id }}">{{ label }}</label>
+  <div class="row">
+    <input id="{{ id }}" type="text" value="{{ value }}" readonly autocomplete="off">
+    <button class="button" type="button" data-copy="{{ id }}">Copy</button>
+  </div>
+</div>
+{% endmacro %}
+{% block content %}
+<section class="card">
+  <h2>YouTube cookies</h2>
+  {% include "_cookies.html" %}
+  <p class="hint">Cookies let Hayloft use your YouTube account, for private playlists and age-restricted videos. Treat them like a password.</p>
+</section>
+
+<section class="card">
+  <h2>yt-dlp</h2>
+  {% include "_yt_dlp.html" %}
+  <p class="hint">The tool that downloads from YouTube. Hayloft updates it by itself every day. If downloads suddenly stop working, try Update now.</p>
+</section>
+
+<section class="card">
+  <h2>Chrome extension</h2>
+  <p>Sends your YouTube cookies here, and keeps them fresh.</p>
+  <ol class="steps">
+    <li>Download the extension with the button below, and unzip it somewhere it can stay.</li>
+    <li>In Chrome, go to <code>chrome://extensions</code> and turn on <b>Developer mode</b>.</li>
+    <li>Click <b>Load unpacked</b> and choose the <code>hayloft-extension</code> folder.</li>
+    <li>In the page that opens, paste the two values below and click <b>Save</b>.</li>
+  </ol>
+  <a class="button" href="/settings/hayloft-extension.zip" download>Download extension</a>
+  {{ copyable("address", "Hayloft's address", address) }}
+  {{ copyable("key", "Secret key", secret_key) }}
+</section>
+
+<section class="card">
+  <h2>Without the extension</h2>
+  <p>Upload a cookies.txt file instead. It will stop working sooner.</p>
+  <form class="row field" hx-post="/settings/cookies" hx-encoding="multipart/form-data"
+        hx-target="#cookies" hx-swap="outerHTML" hx-on::after-request="this.reset()">
+    <input type="file" name="file" accept=".txt,text/plain" aria-label="cookies.txt file" required>
+    <button class="button" type="submit">Upload</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Trash</h2>
+  <div class="row">
+    <p>{% if trash_count %}{{ trash_count }} {{ "item" if trash_count == 1 else "items" }}.{% else %}Empty.{% endif %}</p>
+    <a class="button" href="/settings/trash">Open Trash</a>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Welcome page</h2>
+  <div class="row">
+    <p>Brings back the cards that explain how Hayloft works.</p>
+    <button class="button" type="button" hx-post="/settings/welcome" hx-swap="none">Show again</button>
+  </div>
+</section>
+{% endblock %}

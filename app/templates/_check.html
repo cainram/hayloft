@@ -1,0 +1,41 @@
+{# Compares the album with MusicBrainz. Fills itself in once the page is showing,
+   and tries again when the names are corrected, until there is a match.
+   Download waits for it, so the result never depends on how fast you click. #}
+{% set waiting = answered is not defined and not preview.matches %}
+<div id="check" hx-post="/preview/{{ preview.token }}/check" hx-target="this" hx-swap="outerHTML"
+     hx-disabled-elt="#download" hx-sync="this:replace"
+     hx-trigger="{% if preview.matches %}never{% else %}{% if waiting %}load, {% endif %}change from:#title, change from:#artist{% endif %}">
+  <p class="detail while-checking{% if waiting %} now{% endif %}">Checking MusicBrainz… <button class="button" type="button" hx-post="/preview/{{ preview.token }}/skip" hx-trigger="click" hx-target="#check" hx-swap="outerHTML">Skip</button></p>
+  {% if preview.matches %}
+  {% set match = preview.matches[preview.chosen or 0] %}
+  <div class="result">
+    {% if match.perfect %}
+    <p>Matches <a href="https://musicbrainz.org/release/{{ match.edition.id }}" target="_blank" rel="noopener">MusicBrainz</a>: {{ match.pairs | length }} of {{ match.edition.songs | length }} tracks</p>
+    {% else %}
+    <p>Closest on <a href="https://musicbrainz.org/release/{{ match.edition.id }}" target="_blank" rel="noopener">MusicBrainz</a>: {{ match.pairs | length }} of {{ match.edition.songs | length }} tracks</p>
+    <ul class="differences">
+      {% if not match.in_order %}<li>The order is different.</li>{% endif %}
+      {% for number, song in match.missing[:6] %}<li>Not in this playlist: {{ number }}. {{ song.title }}</li>{% endfor %}
+      {% if match.missing | length > 6 %}<li>And {{ match.missing | length - 6 }} more not in this playlist.</li>{% endif %}
+      {% for track in match.extra[:6] %}<li>Only in this playlist: {{ track.title }}</li>{% endfor %}
+      {% if match.extra | length > 6 %}<li>And {{ match.extra | length - 6 }} more only in this playlist.</li>{% endif %}
+      {% for track, song in match.other_lengths[:6] %}<li>Maybe another version: {{ song.title }} is {{ track.duration | clock }} here, {{ song.duration | clock }} on the album</li>{% endfor %}
+      {% if match.other_lengths | length > 6 %}<li>And {{ match.other_lengths | length - 6 }} more with other lengths.</li>{% endif %}
+    </ul>
+    {% endif %}
+    <fieldset class="switch" hx-post="/preview/{{ preview.token }}/details" hx-trigger="change consume"
+              hx-target="main" hx-select="main" hx-swap="outerHTML" hx-disabled-elt="#download, #names">
+      <legend class="above">Use details from</legend>
+      {% for other in preview.matches %}
+      <label><input type="radio" name="details" value="{{ loop.index0 }}"{% if preview.chosen == loop.index0 %} checked{% endif %}><span>MusicBrainz{% if preview.matches | length > 1 %}: {{ other.edition.label or other.edition.title }}{% endif %}</span></label>
+      {% endfor %}
+      <label><input type="radio" name="details" value="-1"{% if preview.chosen is none %} checked{% endif %}><span>YouTube</span></label>
+      <span class="detail fetching">Fetching…</span>
+    </fieldset>
+  </div>
+  {% elif answered is defined and answered %}
+  <p class="detail result">Not found on MusicBrainz, so these are YouTube's details. Correct the album or artist to look again.</p>
+  {% elif answered is defined %}
+  <p class="detail result">{{ "Not checked with MusicBrainz." if skipped else "MusicBrainz is too busy to answer, so this album isn't checked." }} <button class="button" type="button" hx-post="/preview/{{ preview.token }}/check" hx-trigger="click" hx-target="#check" hx-swap="outerHTML" hx-indicator="#check">Check again</button></p>
+  {% endif %}
+</div>

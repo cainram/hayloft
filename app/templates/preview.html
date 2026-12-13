@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}{{ preview.title }}{% endblock %}
+{% set noun = "track" if preview.kind == "audio" else "video" %}
+{% block content %}
+<a class="button back" href="/">← Back</a>
+<form class="card album" hx-post="/preview/{{ preview.token }}" hx-target="#message" hx-disabled-elt="find button">
+  {% if preview.cover %}
+  <img src="/preview/{{ preview.token }}/cover?{{ preview.chosen }}" alt="Cover">
+  {% endif %}
+  <div>
+    <fieldset class="names" id="names">
+      <div class="wide">
+        <label class="above" for="title">{{ "Album" if preview.kind == "audio" else "Playlist" }}</label>
+        <input id="title" name="title" type="text" value="{{ preview.title }}" autocomplete="off" spellcheck="false" required>
+      </div>
+      {% if preview.kind == "audio" %}
+      <div class="most">
+        <label class="above" for="artist">Artist</label>
+        <input id="artist" name="artist" type="text" value="{{ preview.artist }}" autocomplete="off" spellcheck="false" required>
+      </div>
+      <div>
+        <label class="above" for="year">Year</label>
+        <input id="year" name="year" type="text" value="{{ preview.year }}" autocomplete="off" maxlength="4">
+      </div>
+      {% endif %}
+    </fieldset>
+    <p id="message" class="problem" role="alert"></p>
+    {% if preview.kind == "audio" %}{% include "_check.html" %}{% endif %}
+    {% if preview.music_videos %}
+    {# YouTube Music only labels the first 100. #}
+    <p class="problem warning">{{ "At least " if preview.tracks | length > 100 }}{{ preview.music_videos }} of these {{ preview.total }} tracks {{ "is a music video" if preview.music_videos == 1 else "are music videos" }}, not the album's recording. The sound can include intros, talking and other extras. Another playlist of this album may have the real recordings.</p>
+    {% endif %}
+    <div class="row bottom">
+      <div>
+        <p>{{ preview.total }} {{ noun }}{{ "" if preview.total == 1 else "s" }} · {{ preview.minutes }} min · {{ choice_names[preview.choice] }}</p>
+        {% if preview.available < preview.total %}
+        <p class="problem">Only {{ preview.available }} of {{ preview.total }} can be downloaded.</p>
+        {% endif %}
+      </div>
+      {% if preview.music_videos %}<a class="button" href="/">Cancel</a>{% endif %}
+      <button class="button main" id="download" type="submit"{% if not preview.available %} disabled{% endif %}>Download</button>
+    </div>
+  </div>
+</form>
+
+<ol class="tracks">
+  {% for track in preview.tracks %}
+  <li>
+    <span class="number">{{ track.number }}</span>
+    <div class="about">
+      <p>{{ track.title }}</p>
+      {% if track.artist and track.artist != preview.artist %}<p class="detail">{{ track.artist }}</p>{% endif %}
+      {% if track.music_video %}<p class="problem">Music video</p>{% endif %}
+      {% if track.problem %}<p class="problem">{{ track.problem }}</p>{% endif %}
+    </div>
+    <span class="time">{{ track.duration | clock }}</span>
+  </li>
+  {% endfor %}
+</ol>
+{% endblock %}

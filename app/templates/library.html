@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Loft{% endblock %}
+{% block content %}
+<input id="search" name="q" type="search" value="{{ q }}" autocomplete="off" spellcheck="false"
+       placeholder="Search the Loft" aria-label="Search the Loft" autofocus
+       hx-get="/library/list" hx-trigger="input changed delay:200ms, search"
+       hx-target="#library" hx-swap="outerHTML" hx-sync="this:replace">
+
+{% include "_library_list.html" %}
+
+<div id="picked" class="card row" hidden>
+  <p role="status"></p>
+  <button class="button clear" type="button">Clear</button>
+  <button class="button danger" type="button" hx-delete="/library" hx-vals="js:{item: [...picked]}"
+          hx-include="#search" hx-target="#library" hx-swap="outerHTML" hx-disabled-elt="this">Trash</button>
+  <a class="button main" download>Download</a>
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% import "_item.html" as show with context %}
+<section id="library">
+  {% if items %}
+  <p class="detail count">{{ items | length }} {{ "item" if items | length == 1 else "items" }}</p>
+  <ul>
+    {% for item in items %}
+    <li>
+      <input class="pick" type="checkbox" value="{{ "album" if item.tracks is defined else "single" }}-{{ item.id }}" aria-label="Select {{ item.title }}" autocomplete="off">
+      {{ show.finished(item) }}
+      <button class="button danger" type="button"
+              hx-delete="/library{{ "?item=album-" if item.tracks is defined else "/" }}{{ item.id }}"
+              hx-include="#search" hx-target="#library" hx-swap="outerHTML">Trash</button>
+    </li>
+    {% endfor %}
+  </ul>
+  {% elif q.strip() %}
+  <p class="empty">Nothing matches “{{ q }}”.</p>
+  {% else %}
+  <p class="empty">Nothing here yet. Start on the <a href="/">Download</a> page.</p>
+  {% endif %}
+</section>

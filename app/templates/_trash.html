@@ -1,0 +1,20 @@
+{% import "_item.html" as show with context %}
+<section id="trash">
+  {% if entries %}
+  <div class="row">
+    <p class="detail">{{ entries | length }} {{ "item" if entries | length == 1 else "items" }} · {{ size | file_size }}</p>
+    <button class="button danger" type="button" hx-delete="/settings/trash" hx-target="#trash" hx-swap="outerHTML">Empty Trash</button>
+  </div>
+  <ul>
+    {% for entry in entries %}
+    <li>
+      {{ show.about(entry.item, entry.deleted_at) }}
+      <button class="button" type="button" hx-post="/settings/trash/{{ entry.id }}/put-back" hx-target="#trash" hx-swap="outerHTML">Put Back</button>
+      <button class="button danger" type="button" hx-delete="/settings/trash/{{ entry.id }}" hx-target="#trash" hx-swap="outerHTML">Delete</button>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty">The Trash is empty.</p>
+  {% endif %}
+</section>

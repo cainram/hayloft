@@ -1,0 +1,27 @@
+{# One finished download or album, as shown in the Loft, under Recent
+   downloads and in the Trash. The caller adds the buttons. #}
+{% macro about(item, deleted="") %}
+<div class="about">
+  <p class="title">{{ item.title }}</p>
+  {% if item.tracks is defined %}
+  <p class="detail">
+    {%- if item.kind == "audio" %}{{ item.artist }}{% if item.year %} · {{ item.year }}{% endif %}{% else %}Video playlist{% endif %}
+    {%- if item.complete %} · {{ item.total }} {{ item.noun }}{% endif %} · {{ item.size | file_size }}</p>
+  {% if not item.complete %}<p class="problem">Incomplete: {{ item.count }}</p>{% endif %}
+  {% else %}
+  <p class="detail">{{ item.kind | capitalize }} · {{ item.quality or choice_names[item.choice] }} · {{ item.size | file_size }}</p>
+  {% endif %}
+  {% if deleted %}<p class="detail">Trashed <time datetime="{{ deleted }}">{{ deleted }}</time></p>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro finished(item) %}
+{% if item.tracks is defined %}
+{% if item.cover %}<img class="thumb" src="/library/albums/{{ item.id }}/cover" alt="" loading="lazy">{% endif %}
+{{ about(item) }}
+<a class="button" href="/library/albums/{{ item.id }}">Open</a>
+{% else %}
+{{ about(item) }}
+<a class="button" href="/library/{{ item.id }}/file" download>Download</a>
+{% endif %}
+{% endmacro %}

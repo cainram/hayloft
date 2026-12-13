@@ -1,0 +1,17 @@
+# Your library and the app's records stay on your server, never on GitHub.
+data/*
+!data/.gitkeep
+downloads/*
+!downloads/.gitkeep
+
+# Settings and secrets
+.env
+cookies*.txt
+
+# Notes that stay on one computer
+CLAUDE.local.md
+
+# Python leftovers
+__pycache__/
+.venv/
+.pytest_cache/

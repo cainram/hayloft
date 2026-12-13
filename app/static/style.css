@@ -1,0 +1,198 @@
+:root {
+  color-scheme: light;
+  --page: #f4f4f4;
+  --card: #ffffff;
+  --text: #1a1a1a;
+  --quiet: #636363;
+  --line: #d9d9d9;
+  --strong: #1a1a1a;
+  --on-strong: #ffffff;
+  --problem: #b3261e;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #121212;
+  --card: #1e1e1e;
+  --text: #ededed;
+  --quiet: #a3a3a3;
+  --line: #3a3a3a;
+  --strong: #ededed;
+  --on-strong: #121212;
+  --problem: #ff8a80;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+p { margin: 0; }
+a { color: inherit; }
+
+/* Menu bar */
+header { background: var(--card); border-bottom: 1px solid var(--line); }
+nav, main { max-width: 60rem; margin: 0 auto; padding: 0 1.5rem; }
+nav { display: flex; align-items: center; gap: 0.5rem; height: 3.5rem; }
+nav a { padding: 0.35rem 0.8rem; border-radius: 0.5rem; color: var(--quiet); text-decoration: none; }
+nav a:hover { color: var(--text); }
+nav .name { margin-right: 1.25rem; padding: 0; color: var(--text); font-size: 1.2rem; font-weight: 700; }
+.badge { margin-left: 0.25rem; padding: 0.1rem 0.45rem; border-radius: 1rem; background: var(--strong); color: var(--on-strong); font-size: 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+nav a[aria-current] { background: var(--page); color: var(--text); font-weight: 600; }
+
+/* Settings and Trash, and the theme switch with a moon (light) or a sun (dark) */
+nav .icon { display: flex; padding: 0.4rem; }
+nav a:not(.icon) + .icon { margin-left: auto; }
+.icon svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.theme {
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 2.75rem;
+  height: 1.6rem;
+  margin: 0;
+  border-radius: 1rem;
+  background: var(--quiet);
+  cursor: pointer;
+}
+.theme::before {
+  content: "☾\FE0E";
+  position: absolute;
+  top: 0.175rem;
+  left: 0.175rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--text);
+  font-size: 0.85rem;
+  line-height: 1;
+  transition: left 0.15s;
+}
+.theme:checked { background: var(--strong); }
+.theme:checked::before { content: "☀\FE0E"; left: 1.325rem; }
+
+main { padding-top: 1.5rem; padding-bottom: 4rem; }
+
+/* Link box and search */
+.card, li { background: var(--card); border: 1px solid var(--line); border-radius: 0.75rem; }
+.card { padding: 1.25rem; }
+.above { display: block; margin-bottom: 0.35rem; padding: 0; color: var(--quiet); font-size: 0.875rem; }
+
+input[type="text"], input[type="search"] {
+  width: 100%;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--page);
+  color: inherit;
+  font: inherit;
+}
+input[type="search"] { background: var(--card); }
+::placeholder { color: var(--quiet); opacity: 1; }
+
+.choices { display: flex; align-items: flex-end; gap: 1.5rem; margin-top: 1rem; }
+.switch { margin: 0; padding: 0; border: 0; }
+.switch label { display: inline-block; position: relative; cursor: pointer; }
+.switch input { position: absolute; opacity: 0; }
+.switch span { display: block; padding: 0.45rem 0.9rem; border: 1px solid var(--line); border-radius: 0.5rem; }
+.switch input:checked + span { border-color: var(--strong); box-shadow: inset 0 0 0 1px var(--strong); font-weight: 600; }
+
+/* Only show the choices that belong to Audio or Video. */
+form:has([value="audio"]:checked) .for-video,
+form:has([value="video"]:checked) .for-audio { display: none; }
+
+/* Buttons */
+.button {
+  flex: none;
+  padding: 0.45rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.button:hover { border-color: var(--quiet); }
+.button.main { margin-left: auto; border-color: var(--strong); background: var(--strong); color: var(--on-strong); font-weight: 600; }
+.button:disabled { opacity: 0.6; }
+:focus-visible, .switch input:focus-visible + span { outline: 2px solid var(--strong); outline-offset: 2px; }
+
+/* Settings */
+.card + .card { margin-top: 1rem; }
+h2 { margin: 0 0 0.75rem; font-size: 1.1rem; }
+.row { display: flex; align-items: center; gap: 0.6rem; }
+.row > :first-child { flex: 1; }
+.field { margin-top: 1rem; }
+.hint { margin-top: 0.75rem; color: var(--quiet); font-size: 0.9rem; }
+.steps { margin: 0.75rem 0 1rem; padding-left: 1.4rem; }
+.steps li { display: list-item; margin: 0 0 0.4rem; padding: 0; border: 0; background: none; }
+.steps code { padding: 0.1rem 0.35rem; border-radius: 0.3rem; background: var(--page); }
+.notice { margin-bottom: 1rem; }
+
+/* Welcome */
+.gap { margin-top: 0.75rem; }
+.points { margin: 0.75rem 0 0; padding-left: 1.4rem; }
+.points li { display: list-item; margin: 0 0 0.4rem; padding: 0; border: 0; background: none; }
+
+/* Albums */
+.busy, form.htmx-request .main span:first-child { display: none; }
+form.htmx-request .main .busy { display: inline; }
+.thumb { flex: none; width: 3.25rem; height: 3.25rem; border-radius: 0.4rem; object-fit: cover; }
+.album { display: flex; align-items: flex-start; gap: 1.5rem; }
+.album > img { flex: none; width: 14rem; height: 14rem; border-radius: 0.5rem; object-fit: cover; background: var(--line); }
+.album > div { flex: 1; min-width: 0; }
+.album h1 { margin: 0 0 0.25rem; font-size: 1.5rem; overflow-wrap: anywhere; }
+.names { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; grid-template-columns: 1fr 1fr 6rem; gap: 0.9rem; }
+.names:disabled { opacity: 0.6; }
+.names .wide { grid-column: 1 / -1; }
+.names .most { grid-column: span 2; }
+.bottom { margin-top: 1.25rem; }
+#check { margin-top: 1rem; }
+#check:empty, .while-checking, #check .fetching { display: none; }
+.while-checking.now, #check.htmx-request > .while-checking { display: block; }
+#check.htmx-request > .result { display: none; }
+#check .switch.htmx-request .fetching { display: inline; padding: 0 0 0 0.5rem; border: 0; }
+.differences { margin: 0.25rem 0 0; padding-left: 1.2rem; color: var(--quiet); font-size: 0.9rem; }
+.differences li { display: list-item; margin: 0; padding: 0; border: 0; background: none; }
+#check .switch { margin-top: 0.75rem; }
+.warning { margin-top: 1rem; }
+.back { display: inline-block; margin-bottom: 1rem; }
+.tracks { margin: 1rem 0 0; padding: 0; border: 1px solid var(--line); border-radius: 0.75rem; background: var(--card); list-style: none; }
+.tracks li { margin: 0; padding: 0.55rem 1rem; border: 0; border-radius: 0; background: none; }
+.tracks li + li { border-top: 1px solid var(--line); }
+.tracks .number { flex: none; width: 2rem; color: var(--quiet); text-align: right; font-variant-numeric: tabular-nums; }
+.tracks .about { margin-left: 0.6rem; }
+.tracks .time { color: var(--quiet); font-variant-numeric: tabular-nums; }
+
+/* Lists */
+#list, #library, #trash { margin-top: 1.5rem; }
+#list h2 { margin-top: 2rem; }
+#trash .row { margin-bottom: 0.75rem; }
+#list ul, #library ul, #trash ul { margin: 0; padding: 0; list-style: none; }
+li { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.6rem; padding: 0.8rem 1rem; }
+.about { flex: 1; min-width: 0; margin-right: 0.4rem; }
+.title { overflow-wrap: anywhere; font-weight: 600; }
+.detail, .empty { color: var(--quiet); font-size: 0.9rem; }
+.count { margin-bottom: 0.6rem; }
+.problem { color: var(--problem); font-size: 0.9rem; }
+.danger { color: var(--problem); }
+#message:not(:empty) { margin-top: 0.5rem; }
+.empty { padding: 2rem 0; text-align: center; }
+
+.bar { height: 0.3rem; margin-top: 0.5rem; border-radius: 1rem; background: var(--line); overflow: hidden; }
+.bar div { height: 100%; border-radius: inherit; background: var(--strong); transition: width 1s linear; }
+
+/* Picking several things in the Loft */
+.pick { flex: none; width: 1.15rem; height: 1.15rem; margin: 0 0.3rem 0 0; accent-color: var(--strong); cursor: pointer; }
+#picked { position: sticky; bottom: 1rem; border-color: var(--strong); box-shadow: 0 4px 16px rgb(0 0 0 / 0.2); }
+#picked[hidden] { display: none; }
+#picked .main { margin-left: 0; }

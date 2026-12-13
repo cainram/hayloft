@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · Hayloft</title>
+  <link rel="icon" href="{{ asset('icon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ asset('style.css') }}">
+  <script src="{{ asset('hayloft.js') }}"></script>
+  <script src="{{ asset('htmx.min.js') }}" defer></script>
+</head>
+<body>
+  <header>
+    <nav>
+      <a class="name" href="/">Hayloft</a>
+      {% set cleared = welcome_progress() %}
+      {% if cleared %}
+      <a href="/welcome"{% if request.url.path == "/welcome" %} aria-current="page"{% endif %}>Welcome {% include "_welcome_count.html" %}</a>
+      {% endif %}
+      {% for address, label in [("/", "Download"), ("/library", "Loft")] %}
+      <a href="{{ address }}"{% if request.url.path == address or (address != "/" and request.url.path.startswith(address)) %} aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+      <a class="icon" href="/settings" aria-label="Settings" title="Settings"{% if request.url.path == "/settings" %} aria-current="page"{% endif %}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.2 5.3L10.4 2.8L13.6 2.8L13.8 5.3L15.4 6.0L17.4 4.4L19.6 6.6L18.0 8.6L18.7 10.2L21.2 10.4L21.2 13.6L18.7 13.8L18.0 15.4L19.6 17.4L17.4 19.6L15.4 18.0L13.8 18.7L13.6 21.2L10.4 21.2L10.2 18.7L8.6 18.0L6.6 19.6L4.4 17.4L6.0 15.4L5.3 13.8L2.8 13.6L2.8 10.4L5.3 10.2L6.0 8.6L4.4 6.6L6.6 4.4L8.6 6.0Z"/><circle cx="12" cy="12" r="2.8"/></svg>
+      </a>
+      <a class="icon" href="/settings/trash" aria-label="Trash" title="Trash"{% if request.url.path == "/settings/trash" %} aria-current="page"{% endif %}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M9.5 6.5V4h5v2.5M6 6.5 7 20h10l1-13.5M10.2 10.5l.3 6M13.8 10.5l-.3 6"/></svg>
+      </a>
+      <input id="dark" class="theme" type="checkbox" role="switch" aria-label="Dark mode" title="Switch between light and dark">
+    </nav>
+  </header>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Hayloft options</title>
+  <link rel="icon" href="icon-48.png">
+  <link rel="stylesheet" href="style.css">
+  <script src="options.js" type="module"></script>
+</head>
+<body class="options">
+  <h1>Hayloft</h1>
+  <p>Copy both of these from Hayloft's Settings page.</p>
+  <form>
+    <label for="address">Hayloft's address</label>
+    <input id="address" type="text" placeholder="http://192.168.1.20:8080" autocomplete="off" spellcheck="false" required>
+    <label for="key">Secret key</label>
+    <input id="key" type="password" autocomplete="off" required>
+    <button class="main">Save</button>
+    <p id="message" role="status"></p>
+  </form>
+</body>
+</html>

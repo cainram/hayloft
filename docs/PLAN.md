@@ -1,0 +1,150 @@
+# Hayloft: the plan
+
+What Hayloft is, what has been decided, and how each part should work. It is
+updated whenever a decision changes.
+
+## What Hayloft is
+
+A self-hosted web app that uses yt-dlp to download YouTube videos and
+playlists, as video or as audio only. Finished files wait in the Loft until
+they are taken to their real home: single files one by one, whole albums and
+playlists as one zip. It should be calm, simple and
+predictable, and handle full albums especially well.
+
+Hayloft is a tool for fetching files, not an archive. It has no features for
+browsing, organizing or enjoying a collection; that is the other place's job.
+Files are named and tagged in the standard way, so any media program can read
+them. Hayloft isn't built around any particular one.
+
+## Settled decisions
+
+Changed only with the owner's agreement.
+
+| Topic | Decision |
+| --- | --- |
+| Who uses it | One server, one person, with their own cookies. Others install their own copy. No logins, no accounts, no sharing a server. |
+| What it downloads | Both music (audio only) and video. Full albums must work very well and predictably. |
+| Screen | Made for desktop browsers. Phones are not a goal: no time goes into phone layouts or testing. |
+| Look | Black, white and gray. Red only for problems and delete. A light and a dark theme, switched in the menu bar, where the switch shows a moon or a sun: it follows the computer's setting until clicked, then remembers the choice in that browser. |
+| Pages | A menu bar on every page. Welcome explains the basics after a new install, and leaves the menu once its cards are cleared. Download (the opening page) starts downloads and shows current, waiting, stopped and failed ones, then the last eight that finished. The Loft holds everything that succeeded, and is searchable; the code calls it the library. Settings is a cog in the menu bar, beside the Trash. |
+| Deleting | The Trash button moves things to the Trash, with no "are you sure?", except when trashing several at once from the Loft. The Trash is opened from its icon in the menu bar, or from Settings. It may fill 60% of the space that would be free if it were empty; beyond that, the oldest are erased for good, also when the disk fills up for another reason. Put Back returns a download to the Loft. A button is called Trash when things can be put back, and Delete when they are gone for good, as in the Trash itself. There, Delete erases one download, and Empty Trash erases everything. |
+| Audio format | Chosen for each download: M4A (preselected; YouTube's own sound, no quality loss) or MP3 (converted, plays everywhere). |
+| Video quality | Best, 1080p (preselected) or 720p. If a video doesn't come in the chosen quality, the next best below it is used. 1080p and 720p use H.264, which plays anywhere. Best saves YouTube's best copy, which may need a player such as VLC or IINA. The picture is never re-encoded, because that loses quality. The list shows the quality a video really came in. |
+| Tools to build with | Python, FastAPI, Jinja2 pages with htmx, and SQLite, with a light front end. |
+| Server size | 2 processor cores, 2 to 4 GB of memory, a small system disk, and room for downloads. |
+| Where it runs | A Linux server at home, in Docker Compose. Never reachable from the internet. |
+| The code | Public on GitHub, shared as it is, without support. Free of personal details. |
+| License | GPL v3. |
+| Port | Chosen when installing. A new install suggests 80, so that the server's address is enough, or 8080 if 80 is taken. Changed by running the install script again, not on a Settings page. Settings shows the app's address, read-only. |
+| Checking albums | MusicBrainz (free, no key; about 1 request per second; the app identifies itself by name and GitHub page, never an email). Covers from the Cover Art Archive. Sound fingerprinting (AcoustID) is a possible later extra. |
+| Cookies | A small Chrome extension sends YouTube's cookies to the app, automatically and by button. |
+| Updating yt-dlp | Automatic every day, and a button on the Settings page. A JavaScript runtime such as Deno is installed alongside it, because YouTube now needs one. |
+| Logs | Kept in `data/logs`, so they survive updates: at most 50 MB, the oldest dropped first. They record downloads, albums, MusicBrainz, cookies arriving or expiring, the Trash, updates and every error, but never the cookies themselves, the secret key or anyone's network address. |
+| Unavailable videos | Deleted, private or blocked videos are skipped. The rest of the job finishes, and the skipped ones are listed. |
+
+## How it works
+
+### One link in, one file out
+
+- Paste a video link and choose audio or video.
+- The finished file appears in a list and can be downloaded.
+
+### The queue
+
+- Downloads run in the background, one at a time, with progress.
+- Stop and Retry. A stopped download stays in the list as "Stopped".
+- The oldest waiting download goes first. The list shows the current one at the
+  top, then the waiting ones in their order, then what stopped or failed.
+- After a restart, the queue carries on by itself.
+
+### Pages and theme
+
+- The black, white and gray look, and the menu bar with its dark theme switch.
+- Download page: the link box, and everything not finished. Stopped and failed
+  entries can be retried or removed.
+- Loft page: finished downloads move here by themselves. Search by title,
+  Download and Trash.
+
+### Cookies
+
+- The app receives cookies only with a secret key, shown on the Settings page.
+- The Chrome extension sends them when they change, or by the "Send YouTube
+  cookies" button. The app replies "Cookies updated".
+- Only youtube.com cookies are sent, never other Google cookies. These are all
+  yt-dlp needs.
+- The extension is downloaded from the Settings page as a zip.
+- Each download uses a copy of the cookies, so yt-dlp never changes the originals.
+- The extension's options hold the app's address (including the port) and the
+  secret key.
+- It is loaded through Chrome's Developer mode, with numbered steps; Edge and
+  Brave work too.
+- Cookies travel only over the home network or Tailscale.
+- A cookies.txt upload on the Settings page is the backup.
+- Expired cookies show one message: "Your YouTube cookies have expired".
+
+### Albums
+
+- **Preview before downloading:** album, artist, cover, numbered tracks and any
+  unavailable ones. The album and artist names can be corrected first.
+- YouTube Music album playlists are preferred; they carry the real names.
+- Track numbers follow the album order.
+- File names are always `Artist/Album/01 - Title`. The year is in the tags,
+  not in the folder's name.
+- Every file is tagged with artist, album, title, track number, year and a
+  square cover.
+- **Final check:** for example "12 of 12 tracks". If anything failed, the album
+  says which track and offers "Retry missing". An incomplete album is never
+  passed off as complete.
+- An incomplete album stays on the Download page until it is retried or
+  removed. What did download is in the Loft, marked incomplete.
+- "Download" on the album's page sends the album folder as one zip, named
+  `Artist - Album.zip`, with "incomplete" in the name if it is.
+- **Several at once:** check the boxes in the Loft and click "Download" in the bar
+  that appears, to get one zip laid out as `Artist/Album/01 - Title`. It is named
+  after the artist, or "Hayloft.zip" if there are more. "Trash" in the same bar
+  moves them all to the Trash, after the browser asks "are you sure?".
+- **Music videos:** YouTube sometimes puts music videos in an album's playlist.
+  Their sound isn't the album's and can include intros and talking. The preview
+  of an audio download warns about them, marks each one and offers Cancel, so
+  another playlist can be found.
+- A link to one video inside a playlist downloads only that video.
+- Video playlists work the same way without the music tags: choose a quality,
+  and the playlist becomes a folder of numbered videos.
+
+### MusicBrainz
+
+- Find the closest release, using track count and track lengths.
+- Show one line, such as "Matches MusicBrainz: 12 of 12 tracks", or list the
+  differences: missing tracks, a different order, bonus tracks.
+- If several editions fit equally well, offer a short choice.
+- Use MusicBrainz's names, titles, order, year and cover when there is a match.
+  One click switches back to YouTube's. The names can still be corrected.
+- If nothing is found, say so in one line and use the playlist's own details.
+- In a playlist made by a fan, the artist comes from the titles ("Artist - Song"),
+  not from the fan's channel, with or without a match.
+- The check runs once the preview is showing. Download waits for it, so the
+  result never depends on how fast it is clicked; "Skip" ends the wait. It runs
+  again when the album or artist is corrected. If MusicBrainz is too busy, the
+  preview says so and offers "Check again".
+- The year is when the album first came out, not when the edition did.
+- With MusicBrainz's details, a song that YouTube's playlist lacks counts as
+  missing, so the album is marked incomplete.
+- A track with a very different length is pointed out: YouTube sometimes puts a
+  music video in place of the album's own recording.
+
+### Installing and updating
+
+- A one-command install script, `install.sh`. It installs Docker if needed and
+  asks for the port and the folder for finished downloads. Running it again
+  changes the port or finishes an update; the folder is asked only once.
+- An install guide, [`INSTALL.md`](INSTALL.md), written for anyone installing
+  their own copy.
+- Easy yt-dlp updates: once a day, when nobody is using Hayloft, or at once with
+  "Update now" on the Settings page. A new version is tried out first, and only
+  used if Hayloft works with it. Hayloft then restarts itself, never in the
+  middle of a download.
+- **Welcome page:** a new install opens on it the first time. Its cards explain
+  the YouTube cookies, MusicBrainz, and the Download and Loft pages. "Got it"
+  clears a card, and a badge in the menu counts them, such as "1/3". When all are
+  cleared, the page leaves the menu. A card at the bottom of Settings brings it
+  back from the start.

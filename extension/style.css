@@ -1,0 +1,24 @@
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f4f4f4, #121212);
+  --card: light-dark(#ffffff, #1e1e1e);
+  --text: light-dark(#1a1a1a, #ededed);
+  --quiet: light-dark(#636363, #a3a3a3);
+  --line: light-dark(#d9d9d9, #3a3a3a);
+  --on-strong: light-dark(#ffffff, #121212);
+  --problem: light-dark(#b3261e, #ff8a80);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
+.popup { width: 260px; padding: 14px; }
+.options { max-width: 520px; margin: 48px auto; padding: 0 20px; }
+h1 { margin: 0 0 8px; font-size: 24px; }
+p { margin: 10px 0; color: var(--quiet); }
+p.problem { color: var(--problem); }
+#message:empty { display: none; }
+label { display: block; margin: 16px 0 4px; color: var(--quiet); }
+input, button { width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: inherit; font: inherit; }
+button { cursor: pointer; }
+button.main { border-color: var(--text); background: var(--text); color: var(--on-strong); font-weight: 600; }
+button:disabled { opacity: 0.6; }
+.options button { width: auto; margin-top: 18px; padding: 9px 22px; }

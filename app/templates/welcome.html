@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Welcome{% endblock %}
+{% macro got_it(card) %}
+<div class="bottom row">
+  <span></span>
+  <button class="button main" type="button" hx-post="/welcome/{{ card }}" hx-target="closest .card" hx-swap="outerHTML">Got it</button>
+</div>
+{% endmacro %}
+{% block content %}
+{% if "cookies" in cards %}
+<section class="card">
+  <h2>Give Hayloft your YouTube cookies</h2>
+  <p>Cookies are what keeps you signed in to a website. With yours, Hayloft can download private playlists and age-restricted videos. Without them, YouTube may also refuse public videos and ask to "confirm you're not a bot".</p>
+  <p class="gap">A small Chrome extension sends them here and keeps them fresh:</p>
+  <ol class="steps">
+    <li>In Chrome, sign in to YouTube.</li>
+    <li>In Hayloft, open <a href="/settings">Settings</a>, the cog at the top of the page, and find the <b>Chrome extension</b> card.</li>
+    <li>Follow its steps to add the extension, then paste in Hayloft's address and secret key.</li>
+    <li>When it works, the <b>YouTube cookies</b> card says "Last updated" and the time.</li>
+  </ol>
+  <p class="hint">Treat cookies like a password: they open your YouTube account. Hayloft keeps them on your own server.</p>
+  {{ got_it("cookies") }}
+</section>
+{% endif %}
+{% if "musicbrainz" in cards %}
+<section class="card">
+  <h2>Albums are checked with MusicBrainz</h2>
+  <p>MusicBrainz is a free online encyclopedia of music. When you paste the link of an album as audio, Hayloft shows a preview and looks the album up there.</p>
+  <ul class="points">
+    <li>If it finds the album, it uses MusicBrainz's names, track order, year and cover, because YouTube's are often messy.</li>
+    <li>It points out differences, such as a missing song or a track that may be another version.</li>
+    <li>You can switch back to YouTube's details, or correct the names yourself, before you click <b>Download</b>.</li>
+  </ul>
+  <p class="hint">You don't need an account. Single videos and video playlists aren't checked.</p>
+  {{ got_it("musicbrainz") }}
+</section>
+{% endif %}
+{% if "pages" in cards %}
+<section class="card">
+  <h2>Download and Loft</h2>
+  <p><b>Download</b> is where you paste links. It shows what is downloading, waiting, stopped or failed. Hayloft downloads one thing at a time.</p>
+  <p class="gap">The <b>Loft</b> is where finished files wait for you. They move there by themselves. Click the <b>Download</b> button beside one to save it to your computer. To get albums as one zip file, check their boxes.</p>
+  <p class="hint">The <b>Trash</b> button moves things to the Trash, the bin icon at the top of the page. You can put them back from there. When it gets too big, the oldest are erased.</p>
+  {{ got_it("pages") }}
+</section>
+{% endif %}
+<section class="card">
+  <h2>See these cards again</h2>
+  <p>Once you've cleared them all, this page goes away. To bring it back, open Settings, the cog at the top of the page, and click <b>Show again</b> in the <b>Welcome page</b> card.</p>
+</section>
+{% endblock %}

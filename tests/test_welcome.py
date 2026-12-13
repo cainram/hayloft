@@ -1,0 +1,54 @@
+"""Checks the Welcome page. Needs the app's tools: run it in Docker."""
+
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from fastapi.testclient import TestClient
+
+from app import main, store, welcome
+
+HX = {"HX-Request": "true"}
+
+
+class Welcome(unittest.TestCase):
+    def setUp(self):
+        folder = Path(tempfile.mkdtemp())
+        patch = mock.patch.object(store, "DATABASE", folder / "test.db")
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.client = TestClient(main.app, follow_redirects=False)
+
+    def test_only_a_new_install_is_new(self):
+        self.assertTrue(store.prepare())
+        self.assertFalse(store.prepare())
+        self.assertEqual(welcome.cards(), [])
+        self.assertNotIn("/welcome", self.client.get("/").text)
+
+    def test_hayloft_opens_on_it_only_once(self):
+        store.prepare()
+        welcome.begin()
+        self.assertEqual(self.client.get("/").headers["location"], "/welcome")
+        self.assertEqual(self.client.get("/welcome").text.count("Got it"), 3)
+        self.assertIn("See these cards again", self.client.get("/welcome").text)
+        page = self.client.get("/")
+        self.assertEqual(page.status_code, 200)
+        self.assertIn(">0/3<", page.text)
+
+    def test_clearing_the_cards_and_starting_again(self):
+        store.prepare()
+        welcome.begin()
+        self.assertIn(">1/3<", self.client.post("/welcome/pages", headers=HX).text)
+        self.assertIn(">1/3<", self.client.post("/welcome/pages", headers=HX).text)
+        self.assertIn(">1/3<", self.client.post("/welcome/nonsense", headers=HX).text)
+        self.assertEqual(welcome.cards(), ["cookies", "musicbrainz"])
+        self.client.post("/welcome/cookies", headers=HX)
+        last = self.client.post("/welcome/musicbrainz", headers=HX)
+        self.assertEqual(last.headers["hx-redirect"], "/")
+        self.assertEqual(self.client.get("/welcome").headers["location"], "/")
+        self.assertNotIn("/welcome", self.client.get("/library").text)
+
+        again = self.client.post("/settings/welcome", headers=HX)
+        self.assertEqual(again.headers["hx-redirect"], "/welcome")
+        self.assertEqual(len(welcome.cards()), 3)

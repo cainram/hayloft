@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Download{% endblock %}
+{% block content %}
+<form class="card" hx-post="/downloads" hx-target="#list" hx-swap="outerHTML"
+      hx-sync="#list:replace" hx-disabled-elt="find button"
+      hx-on:added="this.elements.link.value = ''">
+  <h2><label for="link">Paste a YouTube link to a video, album or playlist</label></h2>
+  <input id="link" name="link" type="text" autocomplete="off" spellcheck="false"
+         placeholder="https://www.youtube.com/watch?v=…" autofocus>
+  <p id="message" class="problem" role="alert"></p>
+
+  <div class="choices">
+    <fieldset class="switch">
+      <legend class="above">Save as</legend>
+      <label><input type="radio" name="kind" value="audio" checked><span>Audio</span></label>
+      <label><input type="radio" name="kind" value="video"><span>Video</span></label>
+    </fieldset>
+    <fieldset class="switch for-audio">
+      <legend class="above">Format</legend>
+      <label><input type="radio" name="audio_format" value="m4a" checked><span>M4A</span></label>
+      <label><input type="radio" name="audio_format" value="mp3"><span>MP3</span></label>
+    </fieldset>
+    <fieldset class="switch for-video">
+      <legend class="above">Quality</legend>
+      <label><input type="radio" name="quality" value="best"><span>Best</span></label>
+      <label><input type="radio" name="quality" value="1080" checked><span>1080p</span></label>
+      <label><input type="radio" name="quality" value="720"><span>720p</span></label>
+    </fieldset>
+    <button class="button main" type="submit"><span>Download</span><span class="busy">Reading…</span></button>
+  </div>
+</form>
+
+{% include "_list.html" %}
+{% endblock %}

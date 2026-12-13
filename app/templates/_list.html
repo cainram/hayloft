@@ -1,0 +1,82 @@
+{% macro action(item, label, method, address) %}
+<button class="button" id="{{ label | lower }}-{{ item.id }}" type="button"
+        hx-{{ method }}="/downloads/{{ item.id }}{{ address }}" hx-target="#list"
+        hx-swap="outerHTML" hx-sync="#list:replace">{{ label }}</button>
+{% endmacro %}
+{% macro album_action(album, label, method, address) %}
+<button class="button" id="album-{{ method }}-{{ album.id }}" type="button"
+        hx-{{ method }}="/albums/{{ album.id }}{{ address }}" hx-target="#list"
+        hx-swap="outerHTML" hx-sync="#list:replace">{{ label }}</button>
+{% endmacro %}
+{% import "_item.html" as show with context %}
+<section id="list"{% if busy %} hx-get="/downloads" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
+  {% if cookies_expired %}
+  <p class="notice problem">Your YouTube cookies have expired. Open YouTube in Chrome, and fresh ones will be sent. <a href="/settings">Open Settings</a></p>
+  {% endif %}
+  {% if items %}
+  <ul>
+    {% for item in items %}
+    {% if item.tracks is defined %}
+    {% set album = item %}
+    <li>
+      <div class="about">
+        <p class="title">{{ album.full_name }}{% if album.year %} ({{ album.year }}){% endif %}</p>
+        <p class="detail">
+          {{ album.kind | capitalize }} · {{ choice_names[album.choice] }} · {{ album.count }}
+          {%- if album.working %} · Downloading…{% elif album.pending %} · Waiting…{% elif album.stopped %} · Stopped{% endif %}
+        </p>
+        {% if album.working %}
+        <div class="bar" aria-hidden="true"><div id="album-bar-{{ album.id }}" style="width: {{ album.percent(progress) }}%"></div></div>
+        {% endif %}
+        {% include "_missing.html" %}
+      </div>
+      {% if album.pending %}
+      {{ album_action(album, "Stop", "post", "/stop") }}
+      {% else %}
+      {% if album.retryable %}{{ album_action(album, "Retry missing", "post", "/retry") }}{% endif %}
+      {{ album_action(album, "Remove", "delete", "/notice") }}
+      {% endif %}
+    </li>
+    {% else %}
+    {% set now = progress(item.id) if item.status == "working" else none %}
+    <li>
+      <div class="about">
+        <p class="title">{{ item.title or "youtu.be/" ~ item.video_id }}</p>
+        <p class="detail">
+          {{ item.kind | capitalize }} · {{ item.quality or choice_names[item.choice] }}
+          {%- if item.status == "waiting" %} · Waiting…
+          {%- elif item.status == "stopped" %} · Stopped
+          {%- elif item.status == "working" and now and now.finishing %} · Finishing…
+          {%- elif item.status == "working" %} · Downloading…{% if now and now.percent is not none %} {{ now.percent }}%{% endif %}
+          {%- endif %}
+        </p>
+        {% if now and now.percent is not none %}
+        <div class="bar" aria-hidden="true"><div id="bar-{{ item.id }}" style="width: {{ 100 if now.finishing else now.percent }}%"></div></div>
+        {% endif %}
+        {% if item.status == "failed" %}<p class="problem">{{ item.error }}</p>{% endif %}
+      </div>
+      {% if item.status in ("waiting", "working") %}
+      {{ action(item, "Stop", "post", "/stop") }}
+      {% else %}
+      {{ action(item, "Retry", "post", "/retry") }}
+      {{ action(item, "Remove", "delete", "") }}
+      {% endif %}
+    </li>
+    {% endif %}
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="card row">
+    <p>Nothing downloading. Finished downloads are in the Loft.</p>
+    <a class="button" href="/library">Open Loft</a>
+  </div>
+  {% endif %}
+  {% if recent %}
+  <h2>Recent downloads</h2>
+  <ul>
+    {% for item in recent %}
+    <li>{{ show.finished(item) }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>

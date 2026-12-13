@@ -1,0 +1,20 @@
+{# Keeps itself current, except while a problem is showing. #}
+<div id="cookies"{% if not problem %} hx-get="/settings/cookies" hx-swap="outerHTML" hx-trigger="every 5s"{% endif %}>
+  <div class="row">
+    <div role="status">
+      {% if cookies.expired %}
+      <p class="problem">Your YouTube cookies have expired. Open YouTube in Chrome, and fresh ones will be sent.</p>
+      {% elif cookies.present %}
+      <p>Last updated <time datetime="{{ cookies.updated }}">{{ cookies.updated }}</time></p>
+      {% else %}
+      <p>None yet. Public videos work without them.</p>
+      {% endif %}
+      {% if message %}<p class="detail">{{ message }}</p>{% endif %}
+      {% if problem %}<p class="problem">{{ problem }}</p>{% endif %}
+    </div>
+    {% if cookies.present %}
+    <button class="button danger" type="button" hx-delete="/settings/cookies"
+            hx-target="#cookies" hx-swap="outerHTML">Delete</button>
+    {% endif %}
+  </div>
+</div>

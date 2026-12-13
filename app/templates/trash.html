@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Trash{% endblock %}
+{% block content %}
+<a class="button back" href="/settings">← Back</a>
+<section class="card">
+  <h2>Trash</h2>
+  <p>Keeps what you trash in the Loft, up to {{ share }}% of the free disk space: {{ limit | file_size }} right now. Beyond that, the oldest are erased for good.</p>
+</section>
+{% include "_trash.html" %}
+{% endblock %}

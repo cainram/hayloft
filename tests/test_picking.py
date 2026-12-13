@@ -1,0 +1,103 @@
+"""Checks downloading several things as one zip. Run in Docker."""
+
+import io
+import zipfile
+from urllib.parse import unquote
+
+from app import store, trash
+
+from .test_albums import Pretend
+
+
+class Picking(Pretend):
+    def single(self, name):
+        download = store.add("x", "video", "1080")
+        store.take_next()
+        (self.folder / "Video").mkdir(exist_ok=True)
+        (self.folder / "Video" / name).write_text(name)
+        store.set_done(download, f"Video/{name}", len(name))
+        return f"single-{download}"
+
+    def album(self, **names):
+        number = self.add(**names)
+        self.work()
+        return f"album-{number}"
+
+    def get(self, *picked):
+        answer = self.web.get("/library/zip", params={"item": picked})
+        if answer.status_code != 200:
+            return answer.status_code, []
+        name = unquote(answer.headers["content-disposition"].partition("''")[2])
+        bundle = zipfile.ZipFile(io.BytesIO(answer.content))
+        self.assertIsNone(bundle.testzip())
+        return name, bundle.namelist()
+
+    def test_albums_by_one_artist(self):
+        first, second = self.album(title="One"), self.album(title="Two")
+        self.album(title="Not picked")
+        name, files = self.get(first, second)
+        self.assertEqual(name, "The Band.zip")
+        self.assertEqual(len(files), 8)
+        self.assertIn("The Band/One/01 - First.m4a", files)
+        self.assertIn("The Band/Two/cover.jpg", files)
+        self.assertFalse(any("Not picked" in file for file in files))
+
+    def test_a_mixture(self):
+        name, files = self.get(
+            self.album(title="One"), self.album(title="One", artist="AC/DC"), self.single("Clip.mp4")
+        )
+        self.assertEqual(name, "Hayloft.zip")
+        self.assertIn("AC⧸DC/One/01 - First.m4a", files)
+        self.assertIn("Clip.mp4", files)
+
+    def test_the_same_name_twice(self):
+        name, files = self.get(self.album(title="Same"), self.album(title="SAME"))
+        self.assertEqual(len({file.casefold() for file in files}), 8)
+        self.assertEqual(sum(" (2)/" in file for file in files), 4)
+
+    def test_incomplete_albums_say_so(self):
+        whole = self.album(title="Whole")
+        self.broken = {"Second"}
+        name, _ = self.get(whole, self.album(title="Part"))
+        self.assertEqual(name, "The Band - incomplete.zip")
+
+    def test_what_is_gone_is_left_out(self):
+        self.assertEqual(self.get("album-99", "single-99", "nonsense")[0], 404)
+        self.assertEqual(self.get()[0], 404)
+        clip = self.single("Clip.mp4")
+        self.assertEqual(self.get("album-99", clip), ("Hayloft.zip", ["Clip.mp4"]))
+        (self.folder / "Video/Clip.mp4").unlink()
+        self.assertEqual(self.get(clip)[0], 404)
+
+    def test_deleting_what_is_checked(self):
+        first, second, kept = (self.album(title=name) for name in ("One", "Two", "Kept"))
+        clip, other = self.single("Clip.mp4"), self.single("Other.mp4")
+        picked = {"item": [first, second, clip, "album-99", "single-99", "nonsense"], "q": ""}
+        self.assertEqual(self.web.delete("/library", params=picked).status_code, 403)
+        page = self.web.delete("/library", params=picked, headers={"HX-Request": "true"}).text
+        for value in (first, second, clip):
+            self.assertNotIn(f'value="{value}"', page)
+        for value in (kept, other):
+            self.assertIn(f'value="{value}"', page)
+        self.assertEqual(len(trash.entries()), 3)
+        self.assertFalse((self.folder / "Video/Clip.mp4").exists())
+        self.assertTrue((self.folder / "Video/Other.mp4").exists())
+
+        for entry in trash.entries():
+            trash.put_back(entry.id)
+        self.assertEqual(self.get(first, second, clip)[1].count("Clip.mp4"), 1)
+
+    def test_deleting_nothing(self):
+        clip = self.single("Clip.mp4")
+        page = self.web.delete("/library", headers={"HX-Request": "true"}).text
+        self.assertIn(clip, page)
+        self.assertEqual(trash.entries(), [])
+
+    def test_every_item_has_its_own_trash_button(self):
+        album, clip = self.album(title="One"), self.single("Clip.mp4")
+        page = self.web.get("/library").text
+        self.assertIn(f'hx-delete="/library?item={album}"', page)
+        self.assertIn(f'hx-delete="/library/{clip.removeprefix("single-")}"', page)
+        page = self.web.delete(f"/library?item={album}&q=", headers={"HX-Request": "true"}).text
+        self.assertNotIn(album, page)
+        self.assertIn(clip, page)

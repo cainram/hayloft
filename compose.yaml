@@ -1,0 +1,15 @@
+# Tells Docker how to run Hayloft. install.sh writes the answers it uses to .env.
+name: hayloft
+services:
+  hayloft:
+    build: .
+    container_name: hayloft
+    init: true
+    restart: unless-stopped
+    # Files belong to the server's first user, not to root.
+    user: "${HAYLOFT_UID:-1000}:${HAYLOFT_GID:-1000}"
+    ports:
+      - "${HAYLOFT_PORT:-8080}:8080"
+    volumes:
+      - ./data:/data
+      - "${HAYLOFT_DOWNLOADS:-./downloads}:/downloads"
