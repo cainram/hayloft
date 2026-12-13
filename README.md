@@ -7,9 +7,43 @@ ready to be moved to wherever you keep your media.
 
 It is made for one person, on a home network, using a desktop browser.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/find-dark.png">
+  <img src="docs/images/find-light.png" alt="The Find page with three playlists of one album: one has all 10 tracks, one includes a music video, and one lacks a track">
+</picture>
+
+## What it does
+
+- **Finds albums.** Type an artist and an album, or only the artist to pick from
+  their studio albums. Hayloft searches YouTube and compares what it finds with
+  MusicBrainz, a free encyclopedia of music, track by track.
+- **Shows what's wrong before you download:** missing tracks, extra ones, or music
+  videos in place of the album's own recordings.
+- **Takes links too.** Paste one to a video, an album or a playlist.
+- **Names and tags albums properly,** with the artist, album, title, track number,
+  year and cover, in files like `Artist/Album/01 - Title.m4a`.
+- **Saves audio as M4A or MP3, and video as MP4,** in the best quality, 1080p or
+  720p.
+- **Never calls an incomplete album complete.** It says which tracks are missing
+  and can try them again.
+- **Hands over the files** one by one, as a zip, or straight from their folder.
+- **Keeps yt-dlp up to date** by itself. That is the part that downloads from
+  YouTube.
+
+It isn't a media library. It fetches files, and what you do with them next is up
+to you.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/preview-dark.png">
+  <img src="docs/images/preview-light.png" alt="The preview of an album, with its cover, names, year and tracks, and a line saying it matches MusicBrainz: 10 of 10 tracks">
+</picture>
+
+<sub>The band in these pictures is invented.</sub>
+
 ## Install
 
-On a server running Ubuntu or Debian:
+You need a server running Ubuntu 22.04 or newer, or Debian 12 or newer, with at
+least 2 GB of memory. A virtual machine is fine. Run this on it:
 
 ```
 curl -fsSL https://raw.githubusercontent.com/cainram/hayloft/main/install.sh | bash
@@ -18,6 +52,15 @@ curl -fsSL https://raw.githubusercontent.com/cainram/hayloft/main/install.sh | b
 It installs Docker if it's missing, asks two questions, and ends with the address
 to open. The **[install guide](docs/INSTALL.md)** explains each step, and how to
 add your YouTube cookies, update and uninstall.
+
+To read the script before you run it:
+
+```
+git clone https://github.com/cainram/hayloft.git ~/hayloft
+cd ~/hayloft
+less install.sh
+./install.sh
+```
 
 > [!WARNING]
 > **Never make Hayloft reachable from the internet.** It has no login: anyone who

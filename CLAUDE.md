@@ -74,8 +74,9 @@ its library and cookies are real.
 - **No community scaffolding.** No contribution guides, issue templates, codes
   of conduct, badges or changelogs. What is new goes in the notes of each GitHub
   release.
-- **No real music.** Tests, examples and pull requests use invented artists, albums
-  and links.
+- **No real music.** Tests, examples, screenshots and pull requests use invented
+  artists, albums and links. The README's pictures are in `docs/images`, in both
+  themes; take new ones when those pages change.
 
 ## Keeping this up to date
 
