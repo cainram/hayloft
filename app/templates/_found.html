@@ -1,0 +1,46 @@
+{# What a search turned up. Asks for itself again until everything is compared. #}
+<section id="found"{% if search and search.busy %} hx-get="/find/results" hx-trigger="every 1s" hx-swap="outerHTML"{% endif %}>
+  {% if search %}
+  <p id="message" class="problem" role="alert"></p>
+  {% set shown = search.shown %}
+  <p class="detail count" role="status">
+    {%- if search.searching %}Searching YouTube…
+    {%- elif search.reading %}Reading what YouTube has…
+    {%- elif search.asking and shown %}Waiting for MusicBrainz, to compare…
+    {%- elif search.asking %}Searching…
+    {%- elif search.problem %}<span class="problem">{{ search.problem }}</span>
+    {%- elif not shown %}Nothing found. Check the spelling, or paste a link on the Download page.
+    {%- elif search.compared %}Compared with MusicBrainz, best first.
+    {%- elif search.unreachable %}MusicBrainz is too busy to answer, so these aren't compared. Click Find to try again.
+    {%- elif search.editions %}None of these match the album on MusicBrainz.
+    {%- else %}Not found on MusicBrainz, so these aren't compared.
+    {%- endif %}</p>
+  <ul>
+    {% for result in shown %}
+    {% set match = result.match %}
+    <li>
+      {% if result.picture %}<img class="thumb" src="{{ result.picture }}" alt="" referrerpolicy="no-referrer">{% endif %}
+      <div class="about">
+        <p class="title">{{ result.title }}</p>
+        <p class="detail">{% if result.maker %}Playlist by {{ result.maker }}{% else %}YouTube Music{% endif %}</p>
+        {% if not result.listing %}
+        <p class="detail">Checking…</p>
+        {% else %}
+        {% set count = result.listing.total %}
+        {% set flaws = result.flaws %}
+        <p class="verdict{% if match and match.perfect and not flaws %} good{% elif flaws or (match and match.missing) %} problem{% else %} detail{% endif %}">
+          {%- if match and match.perfect and not flaws %}✓ {% endif %}
+          {%- if match %}{{ match.pairs | length }} of {{ match.edition.songs | length }} tracks{% else %}{{ count }} track{{ "" if count == 1 else "s" }}{% endif %}
+          {%- for flaw in flaws %} · {{ flaw }}{% endfor %}</p>
+        {% endif %}
+      </div>
+      <form hx-post="/find/preview" hx-include="#find [name=audio_format]" hx-target="#message" hx-swap="innerHTML"
+            hx-sync="#found:replace" hx-disabled-elt="find button">
+        <input type="hidden" name="source" value="{{ result.source }}">
+        <button class="button main" type="submit"><span>Preview</span><span class="busy">Opening…</span></button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>

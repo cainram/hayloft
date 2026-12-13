@@ -60,7 +60,9 @@ such as `http://192.168.1.20`.
 3. When it's done, it moves to the **Loft**. Click **Download** there to save it
    to your computer.
 
-For an album, paste the link of its playlist. YouTube Music's album pages give
+For an album, open the **Find** page and type the artist and the album. Hayloft
+searches YouTube and shows which playlists have every track. Or paste the link of
+its playlist on the **Download** page. YouTube Music's album pages give
 the best results. Hayloft shows a preview first, so you can check it.
 
 ## 3. Add your YouTube cookies (optional)

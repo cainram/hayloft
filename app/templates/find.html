@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Find{% endblock %}
+{% block content %}
+<form id="find" class="card" hx-post="/find" hx-target="#found" hx-swap="outerHTML" hx-sync="#found:replace">
+  <h2>Find an album on YouTube</h2>
+  <div class="fields">
+    <div>
+      <label class="above" for="artist">Artist</label>
+      <input id="artist" name="artist" type="text" value="{{ search.artist }}" maxlength="200" autocomplete="off" spellcheck="false" required autofocus>
+    </div>
+    <div>
+      <label class="above" for="album">Album</label>
+      <input id="album" name="album" type="text" value="{{ search.album }}" maxlength="200" autocomplete="off" spellcheck="false" required>
+    </div>
+  </div>
+  <div class="choices">
+    <fieldset class="switch">
+      <legend class="above">Format</legend>
+      <label><input type="radio" name="audio_format" value="m4a" checked><span>M4A</span></label>
+      <label><input type="radio" name="audio_format" value="mp3"><span>MP3</span></label>
+    </fieldset>
+    <button class="button main" type="submit">Find</button>
+  </div>
+</form>
+
+{% include "_found.html" %}
+{% endblock %}

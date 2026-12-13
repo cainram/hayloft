@@ -59,6 +59,19 @@ class Track:
 
 
 @dataclass
+class Listing:
+    """What YouTube says is in a playlist."""
+
+    source: str  # the playlist's own name on YouTube
+    title: str
+    tracks: list[Track]
+    total: int  # more than the tracks listed, if YouTube hides some
+    is_album: bool  # one of YouTube Music's own
+    info: dict
+    page: str  # its YouTube Music page
+
+
+@dataclass
 class Preview:
     """What a link holds. Nothing is downloaded or saved yet."""
 
@@ -77,6 +90,9 @@ class Preview:
     chosen: int | None = None
     # YouTube's own details, kept while MusicBrainz's are used.
     original: "Preview | None" = None
+    back: str = "/"  # the page it was opened from
+    # What Find already heard from MusicBrainz, so the first check needn't ask.
+    editions: list[musicbrainz.Edition] = field(default_factory=list)
     token: str = field(default_factory=lambda: secrets.token_urlsafe(12))
 
     @property
@@ -100,8 +116,8 @@ def preview(token: str) -> Preview | None:
     return _previews.get(token)
 
 
-def read(source: str, kind: str, choice: str) -> Preview:
-    """Reads a playlist from YouTube without downloading it."""
+def listing(source: str, kind: str) -> Listing:
+    """Reads a playlist's names and tracks, and nothing more."""
     is_album = source.startswith(("OLAK5uy_", "MPREb_"))
     if source.startswith("MPREb_"):
         address = f"https://music.youtube.com/browse/{source}"
@@ -138,19 +154,27 @@ def read(source: str, kind: str, choice: str) -> Preview:
         title = _fan_made(tracks, title, maker)
     if kind == "audio":
         _mark_music_videos(tracks, page)
+    total = max(len(tracks), info.get("playlist_count") or 0)
+    return Listing(playlist, title, tracks, total, is_album, info, page)
+
+
+def read(source: str, kind: str, choice: str) -> Preview:
+    """Reads a playlist from YouTube without downloading it."""
+    held = listing(source, kind)
+    tracks = held.tracks
     artist, year = main_artist(tracks), ""
-    if is_album:
+    if held.is_album:
         artist, year = _look_closer(tracks, artist)
     found = Preview(
         source=source,
         kind=kind,
         choice=choice,
-        title=title,
+        title=held.title,
         artist=artist,
         year=year,
-        cover=_cover(info, page if is_album else "") if kind == "audio" else None,
+        cover=_cover(held.info, held.page if held.is_album else "") if kind == "audio" else None,
         tracks=tracks,
-        total=max(len(tracks), info.get("playlist_count") or 0),
+        total=held.total,
     )
     log.info(
         "Playlist %s read: %s - %s, %s of %s tracks, %s unavailable, %s music videos",
@@ -177,7 +201,10 @@ def check(found: Preview, title: str, artist: str, year: str) -> None:
         return found.checks == mine
 
     start = time.monotonic()
-    matches = musicbrainz.find(found.title, found.artist, found.tracks, wanted)
+    known, found.editions = found.editions, []
+    matches = musicbrainz.best(musicbrainz.compare(found.tracks, known))
+    if not matches:
+        matches = musicbrainz.find(found.title, found.artist, found.tracks, wanted)
     if wanted():
         log.info(
             "MusicBrainz answered in %.0f s for %s - %s: %s",

@@ -216,3 +216,11 @@ span.play { visibility: hidden; }
 #player.broken input, #player.broken .time { display: none; }
 #player.broken .title { white-space: normal; }
 #player[hidden] { display: none; }
+
+/* Find */
+#find .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+#found { margin-top: 1.5rem; }
+#found ul { margin: 0; padding: 0; list-style: none; }
+#found .thumb { background: var(--line); }
+.verdict { font-size: 0.9rem; }
+.verdict.good { font-weight: 600; }
