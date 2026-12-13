@@ -4,8 +4,11 @@
 {% block content %}
 <a class="button back" href="{{ preview.back }}">← Back</a>
 <form class="card album" hx-post="/preview/{{ preview.token }}" hx-target="#message" hx-disabled-elt="find button">
-  {% if preview.cover %}
-  <img src="/preview/{{ preview.token }}/cover?{{ preview.chosen }}" alt="Cover">
+  {% if preview.cover or preview.late %}
+  <div class="cover">
+    <p class="detail">Getting the cover…</p>
+    <img src="/preview/{{ preview.token }}/cover?{{ preview.chosen }}" alt="" onerror="this.parentElement.remove()">
+  </div>
   {% endif %}
   <div>
     <fieldset class="names" id="names">

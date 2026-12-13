@@ -168,11 +168,20 @@ def start(artist: str, album: str, album_id: str = "", artist_id: str = "") -> S
 
 
 def open_result(source: str, choice: str) -> albums.Preview:
-    """Makes the usual preview, and hands it what MusicBrainz already said."""
-    found = albums.read(source, "audio", choice)
+    """Makes the usual preview from what the search already learned."""
+    results = _search.results if isinstance(_search, Search) else []
+    known = next((one for one in results if one.source == source), None)
+    if known and known.listing and known.matches:
+        found = albums.open_matched(known.listing, choice, known.matches)
+    else:
+        found = albums.read(source, "audio", choice, known.listing if known else None)
+        if known:  # opened while it was still being checked
+            found.matches = musicbrainz.best(
+                musicbrainz.compare(found.tracks, _search.editions)
+            )
+            if found.matches:
+                albums.use(found, 0)
     found.back = "/find"
-    if isinstance(_search, Search):
-        found.editions = _search.editions
     return found
 
 

@@ -164,6 +164,9 @@ Changed only with the owner's agreement.
   first candidate, because YouTube sees through spelling mistakes.
 - "Preview" opens the usual preview, so an album is always checked before it is
   downloaded.
+- What the search learned isn't asked again: the preview opens with
+  MusicBrainz's details in place, and only the cover is still fetched. YouTube's
+  own artist and year are looked up only if "YouTube" is chosen.
 - One search at a time. It goes on when the page is left, and its results stay
   until the next search or a restart.
 

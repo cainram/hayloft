@@ -5,7 +5,7 @@ from unittest import mock
 
 import yt_dlp
 
-from app import albums, finder, musicbrainz
+from app import albums, downloader, finder, musicbrainz
 
 from .test_albums import HX, Pretend, entry
 from .test_musicbrainz import release
@@ -132,7 +132,7 @@ class Finding(Searching):
     def test_stops_asking_when_there_is_nothing_to_compare(self):
         self.offers = {"music": [], "www": []}
 
-        def slow(_album, _artist, wanted):
+        def slow(_album, _artist, wanted, _album_id):
             while wanted():
                 time.sleep(0.01)
             raise musicbrainz.Unreachable
@@ -141,17 +141,77 @@ class Finding(Searching):
             self.assertEqual(self.find(), [])
         self.assertIn("Nothing found", self.web.get("/find").text)
 
-    def test_opening_one_shows_the_usual_preview(self):
+    def open(self, source):
+        data = {"source": source, "audio_format": "mp3"}
+        answer = self.web.post("/find/preview", data=data, headers=HX)
+        page = answer.headers["HX-Redirect"]
+        return page, albums.preview(page.split("/")[-1])
+
+    def test_opening_a_match_asks_nobody_anything(self):
         self.find()
-        data = {"source": "OLAK5uy_right", "audio_format": "mp3"}
-        with mock.patch.object(musicbrainz, "find", side_effect=AssertionError("asked twice")):
-            page = self.web.post("/find/preview", data=data, headers=HX).headers["HX-Redirect"]
-            self.web.post(f"{page}/check", headers=HX)
+        asked = AssertionError("asked again")
+        with mock.patch.object(musicbrainz, "_ask", side_effect=asked), \
+                mock.patch.object(musicbrainz, "cover", side_effect=asked), \
+                mock.patch.object(albums, "_cover", side_effect=asked), \
+                mock.patch.object(albums, "_ask_youtube", side_effect=asked):
+            page, found = self.open("OLAK5uy_right")
             text = self.web.get(page).text
         self.assertIn("Matches", text)
+        self.assertNotIn("load, change", text)  # so no check begins
         self.assertIn('class="button back" href="/find"', text)
-        found = albums.preview(page.split("/")[-1])
         self.assertEqual((found.choice, found.title, found.year), ("mp3", "Songs", "1991"))
+        self.assertEqual(found.chosen, 0)
+
+    def test_its_cover_comes_later_and_once(self):
+        self.find()
+        page, found = self.open("OLAK5uy_right")
+        self.assertIn("Getting the cover", self.web.get(page).text)
+        with mock.patch.object(albums, "_musicbrainz_cover", return_value=b"front") as cover:
+            for _ in range(2):
+                self.assertEqual(self.web.get(f"{page}/cover").content, b"front")
+            self.assertEqual(cover.call_count, 1)
+        page, found = self.open("PL_whole")  # MusicBrainz has none: take YouTube's
+        self.assertEqual(self.web.get(f"{page}/cover").content, b"picture")
+        with mock.patch.object(albums, "_cover", return_value=None):
+            page, found = self.open("PL_short")
+            self.assertEqual(self.web.get(f"{page}/cover").status_code, 404)
+
+    def test_youtubes_details_are_fetched_only_when_chosen(self):
+        self.find()
+        page, found = self.open("OLAK5uy_right")
+        text = self.web.post(f"{page}/details", data={"details": -1}, headers=HX).text
+        self.assertIn('value="1999"', text)
+        self.assertEqual(albums.cover_of(found), b"picture")
+        with mock.patch.object(albums, "_look_closer", side_effect=AssertionError("asked twice")):
+            for details in (0, -1):
+                data = {"details": details, "title": found.title, "artist": found.artist, "year": ""}
+                self.web.post(f"{page}/details", data=data, headers=HX)
+        self.assertEqual((found.chosen, found.year), (None, ""))
+
+    def test_adding_at_once_still_gets_the_cover(self):
+        self.find()
+        page, found = self.open("PL_whole")
+        with mock.patch.object(downloader, "wake"):
+            self.web.post(page, data={"title": "Songs", "artist": "The Band", "year": "1991"}, headers=HX)
+        [album] = albums.every()
+        self.assertEqual((self.folder / album.folder / "cover.jpg").read_bytes(), b"picture")
+
+    def test_opening_one_that_is_not_matched(self):
+        self.editions = []
+        self.find()
+        with mock.patch.object(albums, "listing", side_effect=AssertionError("read twice")):
+            page, found = self.open("OLAK5uy_right")
+        self.assertEqual((found.matches, found.year), ([], "1999"))
+        self.assertIn("load, change", self.web.get(page).text)
+
+    def test_opening_one_while_it_is_checked(self):
+        result = finder.Result("PL_whole", title="Songs", maker="Some Fan")
+        finder._search = finder.Search("The Band", "Songs", [result], editions=self.editions)
+        page, found = self.open("PL_whole")
+        self.assertEqual((found.chosen, found.year), (0, "1991"))
+
+    def test_opening_something_that_is_gone(self):
+        self.find()
         for source in ("PL_gone", "no good!"):
             answer = self.web.post("/find/preview", data={"source": source}, headers=HX)
             self.assertNotIn("HX-Redirect", answer.headers)

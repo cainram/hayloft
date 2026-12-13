@@ -275,9 +275,10 @@ def preview_page(request: Request, token: str):
 @app.get("/preview/{token}/cover")
 def preview_cover(token: str):
     preview = albums.preview(token)
-    if preview is None or not preview.cover:
+    cover = albums.cover_of(preview) if preview else None
+    if not cover:
         raise HTTPException(404, "There is no cover.")
-    return Response(preview.cover, media_type="image/jpeg")
+    return Response(cover, media_type="image/jpeg")
 
 
 @app.post("/preview/{token}/check")
