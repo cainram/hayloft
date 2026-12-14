@@ -39,7 +39,8 @@ p { margin: 0; }
 a { color: inherit; }
 
 /* Menu bar */
-header { background: var(--card); border-bottom: 1px solid var(--line); }
+header { position: sticky; top: 0; z-index: 2; background: var(--card); border-bottom: 1px solid var(--line); }
+html { scroll-padding-top: 4.5rem; }  /* nothing jumped to ends up under it */
 nav, main { max-width: 60rem; margin: 0 auto; padding: 0 1.5rem; }
 nav { display: flex; align-items: center; gap: 0.5rem; height: 3.5rem; }
 nav a { padding: 0.35rem 0.8rem; border-radius: 0.5rem; color: var(--quiet); text-decoration: none; }
