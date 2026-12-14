@@ -341,7 +341,16 @@ class FindingAnArtist(Searching):
         self.assertIn('id="held-g2">In the queue<', page)  # not its namesake
         self.assertNotIn('id="held-g1"', page)
         self.assertIn('hx-select-oob="#watch,#held-g2"', page)
+        [album] = albums.every()
+        address = f"/library/albums/{album.id}?back=find"
+        self.assertIn(f'href="{address}">Open<', page)
+        self.assertNotIn('name="album_id" value="g2"', page)  # so no Find button
+        self.assertIn('name="album_id" value="g1"', page)
+        answer = self.web.get(address, follow_redirects=False)
+        self.assertEqual(answer.headers["location"], "/")  # nothing in the Loft yet
         self.work()
+        self.assertIn('href="/find">← Back', self.web.get(address).text)
+        self.assertIn('href="/library">← Back', self.web.get(address.split("?")[0]).text)
         page = self.web.get("/find/results").text
         self.assertIn('id="held-g2">In the Loft<', page)
         self.assertNotIn("every 3s", page)

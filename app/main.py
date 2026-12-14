@@ -413,9 +413,13 @@ def find_album(album_id: int) -> albums.Album:
 
 
 @app.get("/library/albums/{album_id}")
-def album_page(request: Request, album_id: int):
+def album_page(request: Request, album_id: int, back: str = ""):
+    album = find_album(album_id)
+    if album.pending and not album.done:
+        return RedirectResponse("/", 303)  # still in the queue, so nothing to show here
+    back = "/find" if back == "find" else "/library"
     return templates.TemplateResponse(
-        request, "album.html", {"album": find_album(album_id)}
+        request, "album.html", {"album": album, "back": back}
     )
 
 

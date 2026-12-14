@@ -172,7 +172,9 @@ Changed only with the owner's agreement.
   A line at the top says that it was added to the queue, with a button to the
   Download page. Pasted links still go to the Download page.
 - What Hayloft already has is marked: "In the queue", "Downloading…" or "In the
-  Loft", with the count if it is incomplete. It can still be picked again.
+  Loft", with the count if it is incomplete. In an artist's list, such an album
+  has "Open" in place of "Find". It opens the album in the Loft, or the Download
+  page while it is in the queue. To get it again, type its name.
 - The format stays as it was last chosen there, until a restart.
 - One search at a time. It goes on when the page is left, and its results stay
   until the next search or a restart.

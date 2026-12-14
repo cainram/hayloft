@@ -4,7 +4,7 @@
 <svg viewBox="0 0 24 24" aria-hidden="true"><path class="start" d="M8 5.2v13.6L19 12z"/><path class="stop" d="M7 5.5h3.6v13H7zM13.4 5.5H17v13h-3.6z"/></svg>
 {% endmacro %}
 {% block content %}
-<a class="button back" href="/library">← Back</a>
+<a class="button back" href="{{ back }}">← Back</a>
 <section class="card album">
   {% if album.cover %}<img src="/library/albums/{{ album.id }}/cover" alt="Cover">{% endif %}
   <div>
