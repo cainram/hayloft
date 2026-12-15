@@ -55,7 +55,7 @@ such as `http://192.168.1.20`.
 
 1. Open that address in a browser on your computer. The first time, you see a
    few cards that explain how Hayloft works. Click **Got it** on each one.
-2. On the **Download** page, paste a link to a YouTube video and click
+2. Click **Download** in the menu, paste a link to a YouTube video and click
    **Download**.
 3. When it's done, it moves to the **Loft**. Click **Download** there to save it
    to your computer.

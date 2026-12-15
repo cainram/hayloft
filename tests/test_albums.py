@@ -284,7 +284,7 @@ class Albums(Pretend):
             self.web.post(page, data=names | {"year": ""}, headers=HX)
         self.assertEqual(albums.unfinished()[0].full_name, "<b> - T")
         self.assertNotIn("<b> - T", self.web.get("/downloads").text)
-        self.assertEqual(str(self.web.get(page).url.path), "/")
+        self.assertEqual(str(self.web.get(page).url.path), "/find")  # by way of /
 
     def test_playing_is_for_finished_audio(self):
         self.broken = {"Second"}

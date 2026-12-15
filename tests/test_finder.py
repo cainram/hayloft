@@ -347,7 +347,7 @@ class FindingAnArtist(Searching):
         self.assertNotIn('name="album_id" value="g2"', page)  # so no Find button
         self.assertIn('name="album_id" value="g1"', page)
         answer = self.web.get(address, follow_redirects=False)
-        self.assertEqual(answer.headers["location"], "/")  # nothing in the Loft yet
+        self.assertEqual(answer.headers["location"], "/download")  # nothing in the Loft yet
         self.work()
         self.assertIn('href="/find">← Back', self.web.get(address).text)
         self.assertIn('href="/library">← Back', self.web.get(address.split("?")[0]).text)

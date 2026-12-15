@@ -97,7 +97,7 @@ class Cookies(unittest.TestCase):
         self.assertFalse(borrowed.check_expired([mock.Mock(**{"name": "x"}), self.login()]))
         self.assertTrue(borrowed.check_expired([]))
         self.assertTrue(cookies.status()["expired"])
-        self.assertIn("cookies have expired", self.web.get("/").text)
+        self.assertIn("cookies have expired", self.web.get("/download").text)
         # The same ones again don't help; fresh ones do.
         self.assertEqual(self.send(SIGNED_IN).status_code, 422)
         self.send([chrome("LOGIN_INFO", "newer"), chrome("SAPISID")])
@@ -115,7 +115,7 @@ class Cookies(unittest.TestCase):
 
     def test_pages_never_show_the_cookies(self):
         self.send([chrome("LOGIN_INFO", "PRIVATE-VALUE"), chrome("SAPISID")])
-        for page in ("/", "/library", "/settings", "/settings/cookies"):
+        for page in ("/download", "/library", "/settings", "/settings/cookies"):
             self.assertNotIn("PRIVATE-VALUE", self.web.get(page).text)
 
     def test_other_websites_cannot_press_buttons(self):
