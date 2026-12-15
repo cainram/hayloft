@@ -27,9 +27,17 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 });
 
-// Show times on this computer's clock.
+// Show times on this computer's clock. "ago" ones say how long ago, in days.
 function showTimes() {
-  for (const time of document.querySelectorAll("time")) {
+  for (const time of document.querySelectorAll("time.ago")) {
+    const then = new Date(time.dateTime);
+    const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(then).setHours(0, 0, 0, 0)) / 864e5);
+    if (days === 0) time.textContent = then.getHours() < 7 ? "last night" : "today";
+    else if (days === 1) time.textContent = then.getHours() >= 18 ? "last night" : "yesterday";
+    else if (days < 7) time.textContent = `${days} days ago`;
+    else time.textContent = "on " + then.toLocaleDateString([], { dateStyle: "long" });
+  }
+  for (const time of document.querySelectorAll("time:not(.ago)")) {
     time.textContent = new Date(time.dateTime).toLocaleString([], {
       dateStyle: "long",
       timeStyle: "short",

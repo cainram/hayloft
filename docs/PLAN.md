@@ -27,7 +27,7 @@ Changed only with the owner's agreement.
 | What it downloads | Both music (audio only) and video. Full albums must work very well and predictably. |
 | Screen | Made for desktop browsers. Phones are not a goal: no time goes into phone layouts or testing. |
 | Look | Black, white and gray. Red only for problems and delete. The marks on the Find page are the one exception, in green and yellow. A light and a dark theme, switched in the menu bar, where the switch shows a moon or a sun: it follows the computer's setting until clicked, then remembers the choice in that browser. |
-| Pages | A menu bar on every page, which stays in view when scrolling. Welcome explains the basics after a new install, and leaves the menu once its cards are cleared. Find looks for an album on YouTube by its name, or lists an artist's albums. Find is the opening page, and the name Hayloft in the menu bar leads there. Download starts downloads and shows current, waiting, stopped and failed ones, then the last eight that finished. The Loft holds everything that succeeded, and is searchable; the code calls it the library. Settings is a cog in the menu bar, beside the Trash. |
+| Pages | A menu bar on every page, which stays in view when scrolling. Welcome explains the basics after a new install, and leaves the menu once its cards are cleared. Find looks for an album on YouTube by its name, or lists an artist's albums. Find is the opening page, and the name Hayloft in the menu bar leads there. Following lists the bands followed and their new albums, with a badge in the menu that counts those. Download starts downloads and shows current, waiting, stopped and failed ones, then the last eight that finished. The Loft holds everything that succeeded, and is searchable; the code calls it the library. Settings is a cog in the menu bar, beside the Trash. |
 | Deleting | The Trash button moves things to the Trash, with no "are you sure?", except when trashing several at once from the Loft. The Trash is opened from its icon in the menu bar, or from Settings. It may fill 60% of the space that would be free if it were empty; beyond that, the oldest are erased for good, also when the disk fills up for another reason. Put Back returns a download to the Loft. A button is called Trash when things can be put back, and Delete when they are gone for good, as in the Trash itself. There, Delete erases one download, and Empty Trash erases everything. |
 | Audio format | Chosen for each download: M4A (preselected; YouTube's own sound, no quality loss) or MP3 (converted, plays everywhere). |
 | Video quality | Best, 1080p (preselected) or 720p. If a video doesn't come in the chosen quality, the next best below it is used. 1080p and 720p use H.264, which plays anywhere. Best saves YouTube's best copy, which may need a player such as VLC or IINA. The picture is never re-encoded, because that loses quality. The list shows the quality a video really came in. |
@@ -37,7 +37,7 @@ Changed only with the owner's agreement.
 | The code | Public on GitHub, shared as it is, without support. Free of personal details. |
 | License | GPL v3. |
 | Port | Chosen when installing. A new install suggests 80, so that the server's address is enough, or 8080 if 80 is taken. Changed by running the install script again, not on a Settings page. Settings shows the app's address, read-only. |
-| Checking albums | MusicBrainz (free, no key; about 1 request per second; the app identifies itself by name and GitHub page, never an email). Covers from the Cover Art Archive. Sound fingerprinting (AcoustID) is a possible later extra. |
+| Checking albums | MusicBrainz (free, no key; at most 1 request per second, shared by Find and the nightly check of followed bands, never more between them; the app identifies itself by name and GitHub page, never an email). Covers from the Cover Art Archive. Sound fingerprinting (AcoustID) is a possible later extra. |
 | Versions | Year.month.fix, the way Ubuntu does it. 26.12.0 is the first release of December 2026, and the last number counts the later ones in that month. The first release in a later month starts over at .0, such as 27.02.0. Tags are written `v26.12.0`. A release is made only when the owner asks for one, with its notes on GitHub. The number is in `app/config.py`, and shown at the bottom of Settings, above the owner's credit. |
 | Cookies | A small Chrome extension sends YouTube's cookies to the app, automatically and by button. |
 | Updating yt-dlp | Automatic every day, and a button on the Settings page. A JavaScript runtime such as Deno is installed alongside it, because YouTube now needs one. |
@@ -178,6 +178,44 @@ Changed only with the owner's agreement.
 - The format stays as it was last chosen there, until a restart.
 - One search at a time. It goes on when the page is left, and its results stay
   until the next search or a restart.
+
+### Following
+
+The whole brief is in [`briefs/following.md`](briefs/following.md).
+
+- **The page,** top to bottom: a search box to follow a band; one card per new
+  album, newest first, with its cover, a one-line note, Find and Dismiss; then the
+  bands followed, in alphabetical order. A band's card shows its MusicBrainz
+  description, its latest studio album with the year and cover, any album held
+  until its release day ("Coming 14 February"), and when it was last checked. One
+  button: Unfollow.
+- A band is followed by its MusicBrainz ID, never by name. Unfollow forgets the
+  band, its albums and its notifications, with no "are you sure?".
+- **From Find:** a Follow button beside the artist's name in their list of
+  albums, or "Following" as plain text. It asks MusicBrainz nothing more.
+- **The nightly check,** once a night at a random minute in the small hours: one
+  request per band, for the same studio albums as Find's artist list, every page
+  of it. In the same line as Find's requests.
+- The albums a band already has when it is followed are known, and never
+  notified. An album not seen before becomes a notification, unless it is dated
+  in the future (held until that day) or has the name of one already known
+  (MusicBrainz merging two entries).
+- **When MusicBrainz is busy:** asked again, more slowly each time, as long as
+  MusicBrainz says to wait. A band without an answer is tried again an hour later,
+  up to three times a night. A failed check changes nothing, and no album is ever
+  treated as gone. One quiet line says so only if no band could be checked three
+  nights running.
+- **Notifications** say "New album, out 3 March 2027." when it came out in the
+  last 12 months, "Released in 1994. It was only just added to MusicBrainz…" when
+  older, and "Release date unknown." without a date. New albums go first.
+- Find opens the Find page with the band and album searched, as usual. A
+  notification clears itself when that album is queued from its search, or with
+  Dismiss. The Loft and queue don't matter.
+- The badge is black and gray like the Welcome badge, and gone at zero. No "Check
+  now" buttons and no band photos. One line explains that MusicBrainz is kept by
+  volunteers, so new albums can appear a few days late.
+- A fourth Welcome card explains it, and appears once on installs that already
+  cleared the others.
 
 ### Installing and updating
 

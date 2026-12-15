@@ -1,0 +1,26 @@
+{# The bands followed, in alphabetical order. #}
+{% macro cover(album) %}
+<div class="cover-thumb">{% if album %}<img src="https://coverartarchive.org/release-group/{{ album.id }}/front-250" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">{% endif %}</div>
+{% endmacro %}
+<section id="bands">
+  {% if bands %}
+  <h2>Bands I follow</h2>
+  <ul>
+    {% for band in bands %}
+    <li>
+      {{ cover(band.latest) }}
+      <div class="about">
+        <p class="title">{{ band.name }}</p>
+        {% if band.about %}<p class="detail">{{ band.about }}</p>{% endif %}
+        <p class="detail">{% if band.latest %}Latest: {{ band.latest.title }}, {{ band.latest.year }}{% else %}No studio albums yet{% endif %}</p>
+        {% for album in band.coming %}<p class="detail">Coming {{ album.date | long_date }}: {{ album.title }}</p>{% endfor %}
+        <p class="detail">Checked <time class="ago" datetime="{{ band.checked_at }}">{{ band.checked_at[:10] }}</time></p>
+      </div>
+      <button class="button" type="button" hx-delete="/following/{{ band.id }}" hx-target="#bands" hx-swap="outerHTML">Unfollow</button>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty">You don't follow any bands yet.</p>
+  {% endif %}
+</section>

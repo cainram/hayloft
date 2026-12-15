@@ -75,6 +75,7 @@ class Album:
     id: str
     title: str
     year: str
+    date: str = ""  # when it first came out, as far as known: 2011, 2011-03 or 2011-03-14
 
 
 @dataclass
@@ -218,14 +219,19 @@ def studio_albums(artist: Artist, wanted: Callable[[], bool] = lambda: True) -> 
     """An artist's albums, oldest first: no live albums, compilations or singles."""
     query = f"arid:{artist.id} AND primarytype:album AND status:official"
     query += " AND NOT secondarytype:*"
-    found = _ask(_patient(wanted), "release-group", query=query, limit=100)
-    dated = sorted(
-        found.get("release-groups", []),
-        key=lambda album: album.get("first-release-date") or "9999",
-    )
+    go_on, found, total = _patient(wanted), [], 1
+    while len(found) < total:  # a long list comes in pages of 100
+        page = _ask(go_on, "release-group", query=query, limit=100, offset=len(found))
+        albums = page.get("release-groups", [])
+        if not albums:
+            break
+        found += albums
+        total = page.get("count", 0)
+    dated = sorted(found, key=lambda album: album.get("first-release-date") or "9999")
     return [
-        Album(album["id"], album["title"], (album.get("first-release-date") or "")[:4])
+        Album(album["id"], album["title"], date[:4], date)
         for album in dated
+        for date in [album.get("first-release-date") or ""]
     ]
 
 
@@ -277,6 +283,12 @@ def names_album(title: str, album: str) -> bool:
     wanted = _plain(album).split()
     found = sum(bool(get_close_matches(word, words, 1, 0.8)) for word in wanted)
     return found * 10 >= len(wanted) * 7
+
+
+def sort_name(name: str) -> str:
+    """For alphabetical order: "The Band" goes under B, and accents don't count."""
+    plain = _without_accents(name).strip()
+    return re.sub(r"^(the|a|an) ", "", plain) or plain
 
 
 def same_name(one: str, other: str) -> bool:

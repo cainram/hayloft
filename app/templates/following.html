@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Following{% endblock %}
+{% block content %}
+<section id="band-search" class="card">
+  <h2>Follow a band</h2>
+  <p>Hayloft checks MusicBrainz once a night for their new studio albums.</p>
+  <form class="row" hx-post="/following/search" hx-target="#found-bands" hx-disabled-elt="find button">
+    <input name="name" type="search" maxlength="200" autocomplete="off" spellcheck="false" placeholder="Band or artist" aria-label="Band or artist" required>
+    <button class="button main" type="submit"><span>Search</span><span class="busy">Searching…</span></button>
+  </form>
+  <div id="found-bands"></div>
+  <p class="hint">MusicBrainz is kept by volunteers, so a small band's new album may appear there a few days late.</p>
+</section>
+
+{% include "_bands.html" %}
+{% endblock %}
