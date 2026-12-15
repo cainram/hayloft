@@ -151,6 +151,8 @@ h2 { margin: 0 0 0.75rem; font-size: 1.1rem; }
 /* Albums */
 .busy, form.htmx-request .main span:first-child { display: none; }
 form.htmx-request .main .busy { display: inline; }
+form.htmx-request .follow span:first-child { display: none; }
+form.htmx-request .follow .busy { display: inline; }
 .thumb { flex: none; width: 3.25rem; height: 3.25rem; border-radius: 0.4rem; object-fit: cover; }
 .album { display: flex; align-items: flex-start; gap: 1.5rem; }
 .album > img { flex: none; width: 14rem; height: 14rem; border-radius: 0.5rem; object-fit: cover; background: var(--line); }
@@ -249,6 +251,12 @@ span.play { visibility: hidden; }
 
 /* An artist's albums on the Find page */
 .back-to { margin-bottom: 1rem; }
+/* Following */
+#band-search .row { margin-top: 0.75rem; }
+#found-bands:not(:empty), #bands { margin-top: 1.25rem; }
+#found-bands ul, #bands ul { margin: 0; padding: 0; list-style: none; }
+.cover-thumb { flex: none; width: 3.25rem; height: 3.25rem; border-radius: 0.4rem; background: var(--line); overflow: hidden; }
+.cover-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .others { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
 
 /* Hayloft's version, under the last card in Settings */

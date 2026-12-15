@@ -56,6 +56,29 @@ CREATE TABLE IF NOT EXISTS trash (
 )
 """
 
+# Bands followed on the Following page, by MusicBrainz's id for them.
+BANDS = """
+CREATE TABLE IF NOT EXISTS bands (
+    id          TEXT PRIMARY KEY,
+    name        TEXT NOT NULL,
+    about       TEXT NOT NULL,                   -- MusicBrainz's description
+    followed_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+    checked_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+)
+"""
+
+# Their studio albums, as far as Hayloft knows them.
+BAND_ALBUMS = """
+CREATE TABLE IF NOT EXISTS band_albums (
+    band       TEXT NOT NULL,
+    id         TEXT NOT NULL,                    -- MusicBrainz's id for the album
+    title      TEXT NOT NULL,
+    date       TEXT NOT NULL,                    -- first released: 2011, 2011-03 or 2011-03-14
+    state      TEXT NOT NULL DEFAULT 'known',    -- or held, or new
+    PRIMARY KEY (band, id)
+)
+"""
+
 SETTINGS = "CREATE TABLE IF NOT EXISTS settings (name TEXT PRIMARY KEY, value TEXT)"
 
 
@@ -78,6 +101,8 @@ def prepare() -> bool:
         db.execute(SCHEMA)
         db.execute(ALBUMS)
         db.execute(TRASH)
+        db.execute(BANDS)
+        db.execute(BAND_ALBUMS)
         db.execute(SETTINGS)
         # Records made before these columns existed need them added.
         columns = {row["name"] for row in db.execute("PRAGMA table_info(downloads)")}
@@ -384,3 +409,39 @@ def take_from_trash(entry_id: int, album: dict | None, downloads: list[dict]) ->
 def forget_trash(entry_id: int) -> None:
     with _connect() as db:
         db.execute("DELETE FROM trash WHERE id = ?", (entry_id,))
+
+
+# Following
+
+
+def follow(band: dict, albums: list[dict]) -> None:
+    """Records a band and the albums it has now, all together or not at all."""
+    with _connect() as db:
+        db.execute("DELETE FROM band_albums WHERE band = ?", (band["id"],))
+        db.execute(
+            "INSERT OR REPLACE INTO bands (id, name, about) VALUES (?, ?, ?)",
+            (band["id"], band["name"], band["about"]),
+        )
+        db.executemany(
+            "INSERT OR REPLACE INTO band_albums (band, id, title, date, state)"
+            " VALUES (?, ?, ?, ?, ?)",
+            [(band["id"], album["id"], album["title"], album["date"], album["state"])
+             for album in albums],
+        )
+
+
+def unfollow(band_id: str) -> None:
+    with _connect() as db:
+        db.execute("DELETE FROM band_albums WHERE band = ?", (band_id,))
+        db.execute("DELETE FROM bands WHERE id = ?", (band_id,))
+
+
+def bands() -> list[sqlite3.Row]:
+    with _connect() as db:
+        return db.execute("SELECT * FROM bands").fetchall()
+
+
+def band_albums() -> list[sqlite3.Row]:
+    with _connect() as db:
+        return db.execute("SELECT * FROM band_albums").fetchall()
+

@@ -1,0 +1,24 @@
+{# The artists MusicBrainz knows by the name typed on the Following page. #}
+<p id="message" class="problem" role="alert">{{ problem }}</p>
+{% if found %}
+<ul>
+  {% for artist in found %}
+  <li>
+    <div class="about">
+      <p class="title">{{ artist.name }}</p>
+      {% if artist.about %}<p class="detail">{{ artist.about }}</p>{% endif %}
+    </div>
+    {% if artist.id in followed %}
+    <span class="detail">Following</span>
+    {% else %}
+    <form hx-post="/following" hx-target="#message" hx-disabled-elt="find button">
+      <input type="hidden" name="band_id" value="{{ artist.id }}">
+      <input type="hidden" name="name" value="{{ artist.name }}">
+      <input type="hidden" name="about" value="{{ artist.about }}">
+      <button class="button follow" type="submit"><span>Follow</span><span class="busy">Following…</span></button>
+    </form>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}

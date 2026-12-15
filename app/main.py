@@ -1,6 +1,7 @@
 """Hayloft's web pages."""
 
 import html
+from datetime import date
 import io
 import json
 import logging
@@ -27,6 +28,7 @@ from . import (
     cookies,
     downloader,
     finder,
+    following,
     library,
     links,
     logs,
@@ -122,6 +124,19 @@ def clock(seconds: int | None) -> str:
 
 templates.env.filters["file_size"] = file_size
 templates.env.filters["clock"] = clock
+
+
+def long_date(when: str) -> str:
+    """Such as "14 February", with the year if it isn't this one."""
+    try:
+        day = date.fromisoformat(when)
+    except ValueError:
+        return when  # only a year is known
+    shown = f"{day.day} {day:%B}"
+    return shown if day.year == date.today().year else f"{shown} {day.year}"
+
+
+templates.env.filters["long_date"] = long_date
 templates.env.globals["asset"] = asset
 templates.env.globals["welcome_progress"] = welcome.progress
 templates.env.globals["choice_names"] = CHOICE_NAMES
@@ -225,6 +240,52 @@ def remove_download(request: Request, download_id: int):
     if row and row["status"] != "done":
         store.remove(download_id)
     return downloads(request)
+
+
+@app.get("/following")
+def following_page(request: Request):
+    return templates.TemplateResponse(
+        request, "following.html", {"bands": following.bands()}
+    )
+
+
+@app.post("/following/search")
+def look_for_band(request: Request, name: Annotated[str, Form(max_length=200)] = ""):
+    """Lists the artists MusicBrainz knows by that name, to follow one."""
+    found, problem = [], ""
+    if name.strip():
+        try:
+            found = following.look_up(name)
+        except musicbrainz.Unreachable:
+            problem = "MusicBrainz is too busy to answer. Try again in a minute."
+        if not found and not problem:
+            problem = "MusicBrainz doesn't know that name. Check the spelling."
+    return templates.TemplateResponse(
+        request,
+        "_band_search.html",
+        {"found": found, "problem": problem, "followed": following.followed()},
+    )
+
+
+@app.post("/following")
+def follow_band(
+    band_id: Annotated[str, Form(max_length=36)],
+    name: Annotated[str, Form(max_length=500)],
+    about: Annotated[str, Form(max_length=500)] = "",
+):
+    try:
+        following.follow(musicbrainz.Artist(band_id, name, about))
+    except musicbrainz.Unreachable:
+        return Response("MusicBrainz is too busy to answer. Try again in a minute.")
+    return Response(headers={"HX-Redirect": "/following"})
+
+
+@app.delete("/following/{band_id}")
+def unfollow_band(request: Request, band_id: str):
+    following.unfollow(band_id)
+    return templates.TemplateResponse(
+        request, "_bands.html", {"bands": following.bands()}
+    )
 
 
 @app.get("/find")
