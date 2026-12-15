@@ -66,7 +66,9 @@ class Welcome(unittest.TestCase):
         page = self.client.get("/library").text
         self.assertIn(">3/4<", page)
         self.assertEqual(self.client.get("/").headers["location"], "/find")  # not opened on it
-        self.assertIn("Follow your favorite bands", self.client.get("/welcome").text)
+        page = self.client.get("/welcome").text
+        self.assertIn("Follow your favorite bands", page)
+        self.assertIn("Hayloft follows its band by itself", page)
         self.assertEqual(self.client.post("/welcome/following", headers=HX).headers["hx-redirect"], "/")
         welcome.offer_later_cards()  # the next restart
         self.assertEqual(welcome.cards(), [])
