@@ -153,3 +153,13 @@ Suggested wording, in the same tone as the other cards:
 > shown too, with a note saying so.
 
 The last paragraph is the card's gray hint line, like the other cards' hints.
+
+## Agreed afterwards
+
+Dec 15, 2026:
+
+- An album that is announced but not out yet when a band is followed is held
+  until its release day, like one announced later, so it isn't missed.
+- Hayloft uses the server's own time zone, so "the small hours" are the server's.
+  The log shows local time too.
+

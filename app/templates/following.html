@@ -12,5 +12,7 @@
   <p class="hint">MusicBrainz is kept by volunteers, so a small band's new album may appear there a few days late.</p>
 </section>
 
+{% if silent %}<p class="detail gap">MusicBrainz hasn't answered for three nights. Hayloft will keep trying.</p>{% endif %}
+{% include "_notifications.html" %}
 {% include "_bands.html" %}
 {% endblock %}

@@ -1,0 +1,2 @@
+{% set waiting = following_count() %}
+<span id="following-count" class="badge" aria-label="{{ waiting }} new albums"{% if swap %} hx-swap-oob="true"{% endif %}>{{ waiting or "" }}</span>

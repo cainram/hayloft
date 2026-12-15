@@ -98,6 +98,7 @@ class Search:
     problem: str = ""
     album_id: str = ""  # MusicBrainz's, when the album was picked from a list
     artist_id: str = ""  # whose list that was
+    notification: bool = False  # started from one on the Following page
 
     @property
     def busy(self) -> bool:
@@ -216,11 +217,14 @@ def start_artist(name: str, artist_id: str = "") -> Artist:
     return search
 
 
-def start(artist: str, album: str, album_id: str = "", artist_id: str = "") -> Search:
+def start(
+    artist: str, album: str, album_id: str = "", artist_id: str = "", notification: bool = False
+) -> Search:
     """Begins a search. One that was still running is given up."""
     global _search
     _search = search = Search(
-        artist.strip(), album.strip(), album_id=album_id, artist_id=artist_id
+        artist.strip(), album.strip(), album_id=album_id, artist_id=artist_id,
+        notification=notification,
     )
     log.info("Finding %s - %s", search.artist, search.album)
     for work in (_look_on_youtube, _ask_musicbrainz):

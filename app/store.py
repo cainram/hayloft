@@ -445,3 +445,48 @@ def band_albums() -> list[sqlite3.Row]:
     with _connect() as db:
         return db.execute("SELECT * FROM band_albums").fetchall()
 
+
+def keep_album(band_id: str, album: dict, replacing: str = "") -> None:
+    """Records an album of a band, or updates it. replacing: an id it takes over."""
+    with _connect() as db:
+        if replacing:
+            db.execute("DELETE FROM band_albums WHERE band = ? AND id = ?", (band_id, replacing))
+        db.execute(
+            "INSERT OR REPLACE INTO band_albums (band, id, title, date, state)"
+            " VALUES (?, ?, ?, ?, ?)",
+            (band_id, album["id"], album["title"], album["date"], album["state"]),
+        )
+
+
+def set_album_state(band_id: str, album_id: str, state: str) -> None:
+    with _connect() as db:
+        db.execute(
+            "UPDATE band_albums SET state = ? WHERE band = ? AND id = ?",
+            (state, band_id, album_id),
+        )
+
+
+def band_checked(band_id: str) -> None:
+    with _connect() as db:
+        db.execute(
+            "UPDATE bands SET checked_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE id = ?",
+            (band_id,),
+        )
+
+
+def new_albums() -> list[sqlite3.Row]:
+    """The notifications, with the band's name."""
+    with _connect() as db:
+        return db.execute(
+            "SELECT band_albums.*, bands.name AS band_name FROM band_albums"
+            " JOIN bands ON bands.id = band_albums.band WHERE state = 'new'"
+        ).fetchall()
+
+
+def count_new_albums() -> int:
+    with _connect() as db:
+        return db.execute(
+            "SELECT count(*) FROM band_albums JOIN bands ON bands.id = band_albums.band"
+            " WHERE state = 'new'"
+        ).fetchone()[0]
+

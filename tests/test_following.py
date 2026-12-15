@@ -1,16 +1,20 @@
 """Checks following bands, without MusicBrainz. Run in Docker."""
 
-from datetime import date, timedelta
+import email.message
+import urllib.error
+from datetime import date, datetime, timedelta
 from unittest import mock
 
-from app import finder, following, musicbrainz, store
+from app import finder, following, main, musicbrainz, store
 
 from .test_albums import HX, Pretend
 
 LATER = (date.today() + timedelta(days=60)).isoformat()
+RECENT = (date.today() - timedelta(days=30)).isoformat()
+TODAY = date.today().isoformat()
 
 
-class Following(Pretend):
+class Bands(Pretend):
     def setUp(self):
         super().setUp()
         self.calls = []
@@ -35,7 +39,7 @@ class Following(Pretend):
         self.calls.append(name)
         return [self.tin, self.namesake]
 
-    def ask_albums(self, artist, wanted=None):
+    def ask_albums(self, artist, wanted=None, night=False):
         self.calls.append(artist.id)
         if artist.id == "busy":
             raise musicbrainz.Unreachable
@@ -44,6 +48,9 @@ class Following(Pretend):
     def follow(self, artist):
         data = {"band_id": artist.id, "name": artist.name, "about": artist.about}
         return self.web.post("/following", data=data, headers=HX)
+
+
+class Following(Bands):
 
     def test_searching_and_following(self):
         self.assertIn("You don't follow any bands yet", self.web.get("/following").text)
@@ -56,12 +63,13 @@ class Following(Pretend):
         self.assertIn("The Tin Sparrows", page)
         self.assertIn("Latest: Copper Birds, 2003", page)  # not the one still to come
         self.assertIn("release-group/g2/front-250", page)
-        self.assertNotIn("Coming", page)  # it was already listed: known, not held
+        self.assertIn("Coming", page)  # announced already, so held until its day
+        self.assertIn("Night Ferry", page)
         found = self.web.post("/following/search", data={"name": "Tin Sparrows"}, headers=HX).text
         self.assertEqual(found.count(">Follow<"), 1)
         self.assertIn('<span class="detail">Following</span>', found)
         self.assertEqual(self.calls, ["tin sparrows", "a1"])  # the name was asked only once
-        self.assertEqual({row["state"] for row in store.band_albums()}, {"known"})
+        self.assertEqual(sorted(row["state"] for row in store.band_albums()), ["held", "known", "known"])
 
     def test_albums_already_listed_on_find_are_not_asked_again(self):
         finder._albums["a1"] = self.albums["a1"]
@@ -111,3 +119,136 @@ class LongLists(Pretend):
         self.assertEqual(len(found), 150)
         self.assertEqual([call.kwargs["offset"] for call in ask.call_args_list], [0, 100])
         self.assertEqual((found[0].date, found[0].year), ("2001-02-03", "2001"))
+
+
+class TheNightlyCheck(Bands):
+    def setUp(self):
+        super().setUp()
+        self.follow(self.tin)
+        self.calls.clear()
+
+    def night(self, *new):
+        self.albums["a1"] = self.albums["a1"] + list(new)
+        following.check_all(pause=0)
+
+    def test_only_what_appears_later_is_notified(self):
+        self.night()
+        self.assertEqual(store.count_new_albums(), 0)
+        self.night(musicbrainz.Album("g4", "Static Garden", RECENT[:4], RECENT),
+                   musicbrainz.Album("g5", "Low Tide Radio", "1997", "1997-06"),
+                   musicbrainz.Album("g6", "Small Hours", "", ""))
+        page = self.web.get("/following").text
+        self.assertIn('id="following-count" class="badge" aria-label="3 new albums">3<', page)
+        self.assertIn(f"New album, out {main.long_date(RECENT, always_year=True)}.", page)
+        self.assertIn("Released in 1997. It was only just added to MusicBrainz", page)
+        self.assertIn("Release date unknown.", page)
+        places = [page.index(f'<p class="title">{name}</p>') for name in ("Static Garden", "Low Tide Radio", "Small Hours")]
+        self.assertEqual(places, sorted(places))  # the new one first
+        self.night()
+        self.assertEqual(store.count_new_albums(), 3)  # and nothing twice
+
+    def test_held_until_its_day(self):
+        self.night(musicbrainz.Album("g4", "Static Garden", LATER[:4], LATER))
+        self.assertEqual(store.count_new_albums(), 0)
+        self.assertIn("Coming", self.web.get("/following").text)
+        self.albums["a1"] = [album if album.id != "g4" else musicbrainz.Album("g4", "Static Garden", TODAY[:4], TODAY)
+                             for album in self.albums["a1"]]
+        following.check_all(pause=0)  # its date was moved to today
+        self.assertEqual(store.count_new_albums(), 1)
+        with store._connect() as db:  # and one that was held from the start comes out
+            db.execute("UPDATE band_albums SET date = ? WHERE id = 'g3'", (TODAY,))
+        with mock.patch.object(musicbrainz, "studio_albums", side_effect=musicbrainz.Unreachable):
+            following.check_all(pause=0)
+        self.assertEqual(store.count_new_albums(), 2)
+
+    def test_merged_entries_stay_quiet(self):
+        self.albums["a1"] = [musicbrainz.Album("g7", "PAPER LANTERNS", "1994", "1994-05-02")] + self.albums["a1"][1:]
+        following.check_all(pause=0)
+        self.assertEqual(store.count_new_albums(), 0)
+        self.assertEqual(sorted(row["id"] for row in store.band_albums()), ["g2", "g3", "g7"])
+
+    def test_without_an_answer_nothing_changes(self):
+        answers = iter([musicbrainz.Unreachable, musicbrainz.Unreachable])
+
+        def sometimes(artist, wanted=None, night=False):
+            self.assertTrue(night)
+            error = next(answers, None)
+            if error:
+                raise error
+            return self.albums["a1"] + [musicbrainz.Album("g4", "Static Garden", RECENT[:4], RECENT)]
+
+        before = store.bands()[0]["checked_at"]
+        with mock.patch.object(musicbrainz, "studio_albums", sometimes):
+            following.check_all(pause=0)  # the third try that night answers
+        self.assertEqual(store.count_new_albums(), 1)
+        with mock.patch.object(musicbrainz, "studio_albums", side_effect=musicbrainz.Unreachable) as asked:
+            for _ in range(3):
+                self.assertNotIn("hasn't answered", self.web.get("/following").text)
+                following.check_all(pause=0)
+        self.assertEqual(asked.call_count, 12)  # four times a night
+        self.assertIn("hasn't answered for three nights", self.web.get("/following").text)
+        self.assertEqual(len(store.band_albums()), 4)  # nothing treated as gone
+        following.check_all(pause=0)
+        self.assertNotIn("hasn't answered", self.web.get("/following").text)
+        self.assertGreaterEqual(store.bands()[0]["checked_at"], before)
+
+    def test_dismiss_and_find(self):
+        self.night(musicbrainz.Album("g4", "Static Garden", RECENT[:4], RECENT),
+                   musicbrainz.Album("g5", "Low Tide Radio", "1997", "1997"))
+        answer = self.web.delete("/following/a1/g5", headers=HX).text
+        self.assertNotIn("Low Tide Radio", answer)
+        self.assertIn('id="following-count" class="badge" aria-label="1 new albums" hx-swap-oob="true">1<', answer)
+        with mock.patch.object(finder, "start") as start:
+            answer = self.web.post("/following/a1/g4/find", headers=HX)
+        self.assertEqual(answer.headers["HX-Redirect"], "/find")
+        start.assert_called_once_with("The Tin Sparrows", "Static Garden", "g4", "a1", notification=True)
+        following.queued(finder.Search("The Tin Sparrows", "Static Garden", album_id="g4", artist_id="a1",
+                                       notification=True))
+        self.assertEqual(store.count_new_albums(), 0)
+        self.assertIn('class="badge" aria-label="0 new albums"><', self.web.get("/following").text)
+        self.assertNotIn("New albums", self.web.get("/following").text)
+
+    def test_unfollow_takes_its_notifications(self):
+        self.night(musicbrainz.Album("g4", "Static Garden", RECENT[:4], RECENT))
+        answer = self.web.delete("/following/a1", headers=HX).text
+        self.assertNotIn("Static Garden", answer)
+        self.assertEqual(store.count_new_albums(), 0)
+
+    def test_the_moment_is_random_in_the_small_hours(self):
+        for _ in range(200):
+            moment = following._tonight()
+            self.assertTrue(1 <= moment.hour < 5, moment)
+            self.assertNotEqual(moment.minute, 0)
+            self.assertGreater(moment, datetime.now())
+
+
+class PatientAtNight(Pretend):
+    def busy(self, wait="30"):
+        headers = email.message.Message()
+        headers["Retry-After"] = wait
+        return urllib.error.HTTPError("https://x", 503, "busy", headers, None)
+
+    def test_waits_as_long_as_musicbrainz_asks(self):
+        slept = []
+        answers = iter([self.busy("30"), self.busy("2"), b'{"count": 0}'])
+
+        def answer(address):
+            one = next(answers)
+            if isinstance(one, Exception):
+                raise one
+            return one
+
+        with mock.patch.object(musicbrainz, "_open", answer), \
+                mock.patch.object(musicbrainz.time, "sleep", slept.append):
+            musicbrainz._ask(lambda: True, "release-group", night=True, query="x")
+        self.assertIn(30, slept)  # as asked
+        self.assertIn(15, slept)  # longer each time, even when asked for less
+
+    def test_a_timeout_is_tried_again_only_at_night(self):
+        for night, tries in ((True, musicbrainz.NIGHT_TRIES), (False, 1)):
+            with mock.patch.object(musicbrainz, "_open", side_effect=TimeoutError) as asked, \
+                    mock.patch.object(musicbrainz.time, "sleep"):
+                with self.assertRaises(musicbrainz.Unreachable):
+                    musicbrainz._ask(lambda: True, night=night, query="x")
+            self.assertEqual(asked.call_count, tries)
+
