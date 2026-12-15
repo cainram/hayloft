@@ -79,6 +79,9 @@ CREATE TABLE IF NOT EXISTS band_albums (
 )
 """
 
+# Bands unfollowed on purpose, so downloading one of their albums won't follow them again.
+UNFOLLOWED = "CREATE TABLE IF NOT EXISTS unfollowed (id TEXT PRIMARY KEY)"
+
 SETTINGS = "CREATE TABLE IF NOT EXISTS settings (name TEXT PRIMARY KEY, value TEXT)"
 
 
@@ -103,6 +106,7 @@ def prepare() -> bool:
         db.execute(TRASH)
         db.execute(BANDS)
         db.execute(BAND_ALBUMS)
+        db.execute(UNFOLLOWED)
         db.execute(SETTINGS)
         # Records made before these columns existed need them added.
         columns = {row["name"] for row in db.execute("PRAGMA table_info(downloads)")}
@@ -418,6 +422,7 @@ def follow(band: dict, albums: list[dict]) -> None:
     """Records a band and the albums it has now, all together or not at all."""
     with _connect() as db:
         db.execute("DELETE FROM band_albums WHERE band = ?", (band["id"],))
+        db.execute("DELETE FROM unfollowed WHERE id = ?", (band["id"],))
         db.execute(
             "INSERT OR REPLACE INTO bands (id, name, about) VALUES (?, ?, ?)",
             (band["id"], band["name"], band["about"]),
@@ -434,6 +439,12 @@ def unfollow(band_id: str) -> None:
     with _connect() as db:
         db.execute("DELETE FROM band_albums WHERE band = ?", (band_id,))
         db.execute("DELETE FROM bands WHERE id = ?", (band_id,))
+        db.execute("INSERT OR IGNORE INTO unfollowed VALUES (?)", (band_id,))
+
+
+def unfollowed() -> set[str]:
+    with _connect() as db:
+        return {row["id"] for row in db.execute("SELECT id FROM unfollowed")}
 
 
 def bands() -> list[sqlite3.Row]:

@@ -164,4 +164,8 @@ Dec 15, 2026:
   The log shows local time too.
 - Later the same day: the time zone is chosen on a card in Settings instead,
   Central Time (America/Chicago) until then.
+- Later still: a band is followed by itself when one of its albums is downloaded
+  with MusicBrainz's details, on by default, with a switch in Settings. Various
+  Artists and bands unfollowed on purpose are left out. The Follow button on Find
+  stays, for bands not downloaded from yet.
 

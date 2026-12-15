@@ -192,6 +192,11 @@ The whole brief is in [`briefs/following.md`](briefs/following.md).
   button: Unfollow.
 - A band is followed by its MusicBrainz ID, never by name. Unfollow forgets the
   band, its albums and its notifications, with no "are you sure?".
+- **On download:** a band is followed when one of its albums goes in the queue
+  with MusicBrainz's details, never Various Artists, and never a band that was
+  unfollowed. On by default, and turned off on a Following card in Settings. The
+  bands of the albums already in the Loft are followed once, after the update.
+  Following one by hand still works, also after an unfollow.
 - **From Find:** a Follow button beside the artist's name in their list of
   albums, or "Following" as plain text. It asks MusicBrainz nothing more. The page
   stays as it is.

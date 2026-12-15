@@ -54,6 +54,16 @@
   </div>
 </section>
 
+<section class="card">
+  <h2>Following</h2>
+  <label class="check">
+    <input type="checkbox" name="on" value="yes"{% if follow_on_download %} checked{% endif %}
+           hx-post="/settings/following" hx-trigger="change" hx-swap="none">
+    Follow a band when I download one of their albums
+  </label>
+  <p class="hint">Only albums with MusicBrainz's details, and never a band you unfollowed. Hayloft then checks MusicBrainz for their new albums once a night.</p>
+</section>
+
 {% include "_time_zone.html" %}
 
 <section class="card">
