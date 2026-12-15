@@ -19,6 +19,9 @@ It is made for one person, on a home network, using a desktop browser.
   MusicBrainz, a free encyclopedia of music, track by track.
 - **Shows what's wrong before you download:** missing tracks, extra ones, or music
   videos in place of the album's own recordings.
+- **Follows bands.** Hayloft checks MusicBrainz every night for new studio
+  albums by the bands you follow, and counts them in the menu. Downloading an
+  album follows its band, unless you turn that off.
 - **Takes links too.** Paste one to a video, an album or a playlist.
 - **Names and tags albums properly,** with the artist, album, title, track number,
   year and cover, in files like `Artist/Album/01 - Title.m4a`.
