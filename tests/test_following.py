@@ -1,6 +1,7 @@
 """Checks following bands, without MusicBrainz. Run in Docker."""
 
 import email.message
+import time
 import urllib.error
 from datetime import date, datetime, timedelta
 from unittest import mock
@@ -251,4 +252,28 @@ class PatientAtNight(Pretend):
                 with self.assertRaises(musicbrainz.Unreachable):
                     musicbrainz._ask(lambda: True, night=night, query="x")
             self.assertEqual(asked.call_count, tries)
+
+
+class FollowingFromFind(Bands):
+    def test_follow_beside_the_artists_albums(self):
+        self.web.post("/find", data={"artist": "tin sparrows"}, headers=HX)
+        for _ in range(200):
+            if not finder.current().busy:
+                break
+            time.sleep(0.02)
+        page = self.web.get("/find").text
+        self.assertIn('name="band_id" value="a1"', page)
+        self.calls.clear()
+        data = {"band_id": "a1", "name": "The Tin Sparrows", "about": "", "stay": "yes"}
+        answer = self.web.post("/following", data=data, headers=HX)
+        self.assertEqual(answer.text, '<span class="detail following">Following</span>')
+        self.assertEqual(self.calls, [])  # Find knew its albums already
+        self.assertEqual(len(store.band_albums()), 3)
+        page = self.web.get("/find").text
+        self.assertIn('<span class="detail following">Following</span>', page)
+        self.assertNotIn('name="band_id"', page)
+
+    def test_too_busy_says_so_in_place(self):
+        data = {"band_id": "busy", "name": "Busy Band", "about": "", "stay": "yes"}
+        self.assertIn('class="problem"', self.web.post("/following", data=data, headers=HX).text)
 
