@@ -9,8 +9,8 @@ your favorite bands and tell you when a new album comes out.
 It is made for one person, on a home network, using a desktop browser.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/find-dark.png">
-  <img src="docs/images/find-light.png" alt="The Find page with three playlists of one album: one has all 10 tracks, one includes a music video, and one lacks a track">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/find-results-dark.png">
+  <img src="docs/images/find-results-light.png" alt="The Find page with three playlists of one album: one has all 10 tracks, one includes a music video, and one lacks a track">
 </picture>
 
 ## What it does
@@ -42,8 +42,8 @@ It isn't a media library or a player. It fetches albums, and what you do with th
 next is up to you.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/preview-dark.png">
-  <img src="docs/images/preview-light.png" alt="The preview of an album, with its cover, names, year and tracks, and a line saying it matches MusicBrainz: 10 of 10 tracks">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/album-preview-dark.png">
+  <img src="docs/images/album-preview-light.png" alt="The preview of an album, with its cover, names, year and tracks, and a line saying it matches MusicBrainz: 10 of 10 tracks">
 </picture>
 
 <picture>
