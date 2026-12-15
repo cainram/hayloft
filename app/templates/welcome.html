@@ -50,6 +50,20 @@
   {{ got_it("pages") }}
 </section>
 {% endif %}
+{% if "following" in cards %}
+<section class="card">
+  <h2>Follow your favorite bands</h2>
+  <p>Follow a band, and Hayloft checks MusicBrainz once a night for new studio albums.</p>
+  <ul class="points">
+    <li>Click <b>Follow</b> on the <a href="/following">Following</a> page, or beside an artist's albums on <b>Find</b>.</li>
+    <li>When a new album comes out, it appears on the Following page, and a number beside <b>Following</b> in the menu counts them.</li>
+    <li>Click <b>Find</b> to look for it on YouTube, as usual, or <b>Dismiss</b> if you don't want it.</li>
+    <li>Only albums that appear after you follow a band are shown, not the ones it already had.</li>
+  </ul>
+  <p class="hint">MusicBrainz is kept by volunteers, so a small band's new album may show up a few days late. An older album that has only just been added to MusicBrainz is shown too, with a note saying so.</p>
+  {{ got_it("following") }}
+</section>
+{% endif %}
 <section class="card">
   <h2>See these cards again</h2>
   <p>Once you've cleared them all, this page goes away. To bring it back, open Settings, the cog at the top of the page, and click <b>Show again</b> in the <b>Welcome page</b> card.</p>

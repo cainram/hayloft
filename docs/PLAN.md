@@ -234,7 +234,8 @@ The whole brief is in [`briefs/following.md`](briefs/following.md).
   middle of a download.
 - **Welcome page:** a new install opens on it the first time. The first card says
   what Hayloft does and asks to go through the others. Those explain
-  the YouTube cookies, MusicBrainz, and the Download and Loft pages. "Got it"
+  the YouTube cookies, MusicBrainz, the Download and Loft pages, and Following.
+  A card added in an update shows once on installs that cleared the others. "Got it"
   clears a card, and a badge in the menu counts them, such as "1/3". When all are
   cleared, the page leaves the menu. A card at the bottom of Settings brings it
   back from the start.
