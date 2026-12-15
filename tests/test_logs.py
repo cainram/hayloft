@@ -35,7 +35,7 @@ class Logs(unittest.TestCase):
         access.info(ACCESS, "192.0.2.7:5", "DELETE", "/library/1?q=private", "1.1", 200)
         lines = self.written().splitlines()
         self.assertEqual(len(lines), 3)
-        self.assertRegex(lines[0], r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\dZ INFO +Something happened$")
+        self.assertRegex(lines[0], r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d INFO +Something happened$")
         self.assertIn("GET /lost gave 404", lines[1])
         self.assertIn("DELETE /library/1 gave 200", lines[2])
         self.assertNotIn("192.0.2.7", self.written())

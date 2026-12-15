@@ -1,0 +1,28 @@
+{# New albums by bands followed. Not shown when there are none. #}
+{% from "_bands.html" import cover %}
+<section id="notifications"{% if swap %} hx-swap-oob="true"{% endif %}>
+  {% if notifications %}
+  <h2>New albums</h2>
+  <ul>
+    {% for one in notifications %}
+    <li>
+      {{ cover(one.album) }}
+      <div class="about">
+        <p class="title">{{ one.album.title }}</p>
+        <p>{{ one.band_name }}</p>
+        <p class="detail">
+          {%- if one.kind == "new" %}New album, out {{ one.album.date | long_date(always_year=True) }}.
+          {%- elif one.kind == "listed" %}Released in {{ one.album.year }}. It was only just added to MusicBrainz, so it probably wasn't in this band's list when you looked before.
+          {%- else %}Release date unknown. It was only just added to MusicBrainz.
+          {%- endif %}</p>
+      </div>
+      <form hx-post="/following/{{ one.band }}/{{ one.album.id }}/find" hx-disabled-elt="find button">
+        <button class="button main" type="submit"><span>Find</span><span class="busy">Finding…</span></button>
+      </form>
+      <button class="button" type="button" hx-delete="/following/{{ one.band }}/{{ one.album.id }}" hx-target="#notifications" hx-swap="outerHTML">Dismiss</button>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+{% if swap %}{% include "_following_count.html" %}{% endif %}

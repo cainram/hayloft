@@ -24,6 +24,9 @@ NAME = "Hayloft ( https://github.com/cainram/hayloft )"
 # be tried again a little later.
 PAUSE = 1.1
 TRIES = 8
+# The nightly check is never in a hurry: more tries, waiting longer each time.
+NIGHT_TRIES = 6
+NIGHT_WAITS = (5, 15, 45, 120, 300)  # seconds, or longer if MusicBrainz asks
 PATIENCE = 45  # seconds that one check may take
 REQUESTS = 9  # the most that one check may make, not counting second tries
 
@@ -215,13 +218,20 @@ def artists(name: str, wanted: Callable[[], bool] = lambda: True) -> list[Artist
     ]
 
 
-def studio_albums(artist: Artist, wanted: Callable[[], bool] = lambda: True) -> list[Album]:
-    """An artist's albums, oldest first: no live albums, compilations or singles."""
+def studio_albums(
+    artist: Artist, wanted: Callable[[], bool] = lambda: True, night: bool = False
+) -> list[Album]:
+    """An artist's albums, oldest first: no live albums, compilations or singles.
+
+    At night, it takes as long as it takes.
+    """
     query = f"arid:{artist.id} AND primarytype:album AND status:official"
     query += " AND NOT secondarytype:*"
-    go_on, found, total = _patient(wanted), [], 1
+    go_on, found, total = wanted if night else _patient(wanted), [], 1
     while len(found) < total:  # a long list comes in pages of 100
-        page = _ask(go_on, "release-group", query=query, limit=100, offset=len(found))
+        page = _ask(
+            go_on, "release-group", night=night, query=query, limit=100, offset=len(found)
+        )
         albums = page.get("release-groups", [])
         if not albums:
             break
@@ -543,13 +553,21 @@ _turn = threading.Lock()
 _last = 0.0
 
 
-def _ask(go_on: Callable[[], bool], what: str = "release", **question) -> dict:
-    """One question to MusicBrainz, waiting for its turn."""
+def _ask(
+    go_on: Callable[[], bool], what: str = "release", *, night: bool = False, **question
+) -> dict:
+    """One question to MusicBrainz, waiting for its turn.
+
+    Every request, Find's and the nightly check's, takes its turn in the same
+    line, so together they never ask more than once a second. A second try
+    waits outside the line, so that others can go meanwhile.
+    """
     global _last
     address = f"{ADDRESS}/{what}?{urlencode(question | {'fmt': 'json'}, safe='+')}"
-    with _turn:
-        for attempt in range(TRIES):
-            time.sleep(max(0, _last + PAUSE + attempt * 0.4 - time.monotonic()))
+    for attempt in range(NIGHT_TRIES if night else TRIES):
+        asked = 0.0  # seconds MusicBrainz asked to wait
+        with _turn:
+            time.sleep(max(0, _last + PAUSE - time.monotonic()))
             if not go_on():
                 break
             try:
@@ -558,13 +576,38 @@ def _ask(go_on: Callable[[], bool], what: str = "release", **question) -> dict:
                 if error.code not in (429, 500, 502, 503, 504):
                     log.warning("MusicBrainz refused: %s", error)
                     break
+                asked = _seconds(error.headers.get("Retry-After"))
+            except (TimeoutError, urllib.error.URLError) as error:
+                if not night or not _timed_out(error):
+                    log.warning("MusicBrainz can't be reached: %s", error)
+                    break
             except (OSError, ValueError) as error:
                 log.warning("MusicBrainz can't be reached: %s", error)
                 break
             finally:
                 _last = time.monotonic()
+        if night and attempt < NIGHT_TRIES - 1:
+            wait = max(asked, NIGHT_WAITS[attempt])
+            log.info("MusicBrainz is busy. Asking again in %.0f s", wait)
+            time.sleep(wait)
+        else:
+            time.sleep(min(asked, 5) or attempt * 0.4)
     log.warning("MusicBrainz gave no answer, or it was no longer needed")
     raise Unreachable
+
+
+def _seconds(retry_after: str | None) -> float:
+    """MusicBrainz's "Retry-After", in seconds. Nothing if it didn't say."""
+    try:
+        return min(float(retry_after or 0), 3600)
+    except ValueError:
+        return 0.0
+
+
+def _timed_out(error: Exception) -> bool:
+    return isinstance(error, TimeoutError) or isinstance(
+        getattr(error, "reason", None), TimeoutError
+    )
 
 
 def _open(address: str) -> bytes:

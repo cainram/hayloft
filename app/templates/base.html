@@ -18,7 +18,7 @@
       <a href="/welcome"{% if request.url.path == "/welcome" %} aria-current="page"{% endif %}>Welcome {% include "_welcome_count.html" %}</a>
       {% endif %}
       {% for address, label in [("/find", "Find"), ("/download", "Download"), ("/library", "Loft"), ("/following", "Following")] %}
-      <a href="{{ address }}"{% if request.url.path.startswith(address) %} aria-current="page"{% endif %}>{{ label }}</a>
+      <a href="{{ address }}"{% if request.url.path.startswith(address) %} aria-current="page"{% endif %}>{{ label }}{% if address == "/following" %} {% include "_following_count.html" %}{% endif %}</a>
       {% endfor %}
       <a class="icon" href="/settings" aria-label="Settings" title="Settings"{% if request.url.path == "/settings" %} aria-current="page"{% endif %}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.2 5.3L10.4 2.8L13.6 2.8L13.8 5.3L15.4 6.0L17.4 4.4L19.6 6.6L18.0 8.6L18.7 10.2L21.2 10.4L21.2 13.6L18.7 13.8L18.0 15.4L19.6 17.4L17.4 19.6L15.4 18.0L13.8 18.7L13.6 21.2L10.4 21.2L10.2 18.7L8.6 18.0L6.6 19.6L4.4 17.4L6.0 15.4L5.3 13.8L2.8 13.6L2.8 10.4L5.3 10.2L6.0 8.6L4.4 6.6L6.6 4.4L8.6 6.0Z"/><circle cx="12" cy="12" r="2.8"/></svg>

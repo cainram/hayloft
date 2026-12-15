@@ -41,6 +41,7 @@ Changed only with the owner's agreement.
 | Versions | Year.month.fix, the way Ubuntu does it. 26.12.0 is the first release of December 2026, and the last number counts the later ones in that month. The first release in a later month starts over at .0, such as 27.02.0. Tags are written `v26.12.0`. A release is made only when the owner asks for one, with its notes on GitHub. The number is in `app/config.py`, and shown at the bottom of Settings, above the owner's credit. |
 | Cookies | A small Chrome extension sends YouTube's cookies to the app, automatically and by button. |
 | Updating yt-dlp | Automatic every day, and a button on the Settings page. A JavaScript runtime such as Deno is installed alongside it, because YouTube now needs one. |
+| Time zone | The server's own, also in the log. |
 | Logs | Kept in `data/logs`, so they survive updates: at most 50 MB, the oldest dropped first. They record downloads, albums, MusicBrainz, cookies arriving or expiring, the Trash, updates and every error, but never the cookies themselves, the secret key or anyone's network address. |
 | Unavailable videos | Deleted, private or blocked videos are skipped. The rest of the job finishes, and the skipped ones are listed. |
 
@@ -193,11 +194,13 @@ The whole brief is in [`briefs/following.md`](briefs/following.md).
   band, its albums and its notifications, with no "are you sure?".
 - **From Find:** a Follow button beside the artist's name in their list of
   albums, or "Following" as plain text. It asks MusicBrainz nothing more.
-- **The nightly check,** once a night at a random minute in the small hours: one
+- **The nightly check,** once a night at a random minute between 1 and 5 in the
+  morning, in the server's own time zone: one
   request per band, for the same studio albums as Find's artist list, every page
   of it. In the same line as Find's requests.
 - The albums a band already has when it is followed are known, and never
-  notified. An album not seen before becomes a notification, unless it is dated
+  notified, except one that isn't out yet: it is held until its day, like any
+  other. An album not seen before becomes a notification, unless it is dated
   in the future (held until that day) or has the name of one already known
   (MusicBrainz merging two entries).
 - **When MusicBrainz is busy:** asked again, more slowly each time, as long as

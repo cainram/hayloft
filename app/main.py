@@ -15,6 +15,7 @@ from urllib.parse import quote
 from fastapi import FastAPI, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import (
     FileResponse,
+    HTMLResponse,
     JSONResponse,
     RedirectResponse,
     Response,
@@ -72,7 +73,9 @@ async def lifespan(_: FastAPI):
         "yes" if cookies.status()["present"] else "none",
         file_size(shutil.disk_usage(DOWNLOADS).free),
     )
-    updates.start(wake=downloader.wake, idle=store.idle)
+    # yt-dlp's update restarts Hayloft, so not in the middle of the nightly check.
+    updates.start(wake=downloader.wake, idle=lambda: store.idle() and not following.checking())
+    following.start()
     yield
 
 
@@ -126,20 +129,23 @@ templates.env.filters["file_size"] = file_size
 templates.env.filters["clock"] = clock
 
 
-def long_date(when: str) -> str:
+def long_date(when: str, always_year: bool = False) -> str:
     """Such as "14 February", with the year if it isn't this one."""
     try:
         day = date.fromisoformat(when)
     except ValueError:
-        return when  # only a year is known
+        if len(when) == 7:  # only the month is known
+            return f"{date.fromisoformat(when + '-01'):%B %Y}"
+        return when  # only the year
     shown = f"{day.day} {day:%B}"
-    return shown if day.year == date.today().year else f"{shown} {day.year}"
+    return shown if day.year == date.today().year and not always_year else f"{shown} {day.year}"
 
 
 templates.env.filters["long_date"] = long_date
 templates.env.globals["asset"] = asset
 templates.env.globals["welcome_progress"] = welcome.progress
 templates.env.globals["choice_names"] = CHOICE_NAMES
+templates.env.globals["following_count"] = following.count
 
 
 def list_context() -> dict:
@@ -245,8 +251,34 @@ def remove_download(request: Request, download_id: int):
 @app.get("/following")
 def following_page(request: Request):
     return templates.TemplateResponse(
-        request, "following.html", {"bands": following.bands()}
+        request,
+        "following.html",
+        {
+            "bands": following.bands(),
+            "notifications": following.notifications(),
+            "silent": following.silent(),
+        },
     )
+
+
+@app.delete("/following/{band_id}/{album_id}")
+def dismiss_album(request: Request, band_id: str, album_id: str):
+    following.dismiss(band_id, album_id)
+    return templates.TemplateResponse(
+        request,
+        "_notifications.html",
+        {"notifications": following.notifications(), "swap": True},
+    )
+
+
+@app.post("/following/{band_id}/{album_id}/find")
+def find_new_album(band_id: str, album_id: str):
+    """Looks for a new album on YouTube, as Find does."""
+    for one in following.notifications():
+        if (one.band, one.album.id) == (band_id, album_id):
+            finder.start(one.band_name, one.album.title, album_id, band_id, notification=True)
+            break
+    return Response(headers={"HX-Redirect": "/find"})
 
 
 @app.post("/following/search")
@@ -283,8 +315,11 @@ def follow_band(
 @app.delete("/following/{band_id}")
 def unfollow_band(request: Request, band_id: str):
     following.unfollow(band_id)
-    return templates.TemplateResponse(
-        request, "_bands.html", {"bands": following.bands()}
+    return HTMLResponse(
+        templates.get_template("_bands.html").render(bands=following.bands(), long_date=long_date)
+        + templates.get_template("_notifications.html").render(
+            notifications=following.notifications(), swap=True
+        )
     )
 
 
@@ -434,6 +469,7 @@ def add_album(
         except LinkError as error:
             return Response(html.escape(str(error)), media_type="text/html")
         downloader.wake()
+        following.queued(preview.search)
         if preview.back == "/find":  # there may be more to pick there
             finder.added(preview, title.strip() or preview.title)
             return Response(headers={"HX-Redirect": "/find"})

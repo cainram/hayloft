@@ -17,10 +17,10 @@ OLDER = 9  # how many older files to keep
 
 
 class _Lines(logging.Formatter):
-    converter = time.gmtime
+    converter = time.localtime  # the server's own time zone
 
     def __init__(self):
-        super().__init__("%(asctime)sZ %(levelname)-7s %(message)s", "%Y-%m-%d %H:%M:%S")
+        super().__init__("%(asctime)s %(levelname)-7s %(message)s", "%Y-%m-%d %H:%M:%S")
 
     def formatMessage(self, record):
         if record.name == "uvicorn.access":
