@@ -20,6 +20,11 @@ It is made for one person, on a home network, using a desktop browser.
   MusicBrainz, a free encyclopedia of music, track by track.
 - **Shows what's wrong before you download:** missing tracks, extra ones, or music
   videos in place of the album's own recordings.
+- **Takes care of YouTube's cookies.** YouTube often stops downloaders with
+  "confirm you're not a bot", and the usual fix is exporting your cookies by hand,
+  again and again. Hayloft's small Chrome extension sends them by itself and keeps
+  them fresh. If they ever expire, Hayloft says so in one line. They stay on your
+  server and go only to YouTube.
 - **Names and tags albums properly,** with MusicBrainz's artist, album, titles,
   track order, year and cover, in files like `Artist/Album/01 - Title.m4a`, as M4A
   or MP3.
