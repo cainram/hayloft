@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 
 # Year.month.fix: 26.12.1 is the second release of December 2026.
-VERSION = "26.12.0"
+VERSION = "26.12.1"
 
 DATA = Path(os.environ.get("HAYLOFT_DATA", "/data"))
 DATABASE = DATA / "hayloft.db"
