@@ -4,7 +4,7 @@
 {% if added %}
 <div class="card row notice" role="status">
   <p><b>{{ added }}</b> was added to the queue.</p>
-  <a class="button" href="/">Go to Download</a>
+  <a class="button" href="/download">Go to Download</a>
 </div>
 {% endif %}
 <form id="find" class="card" hx-post="/find" hx-target="#found" hx-swap="outerHTML" hx-sync="#found:replace">

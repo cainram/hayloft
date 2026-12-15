@@ -24,7 +24,8 @@ class Welcome(unittest.TestCase):
         self.assertTrue(store.prepare())
         self.assertFalse(store.prepare())
         self.assertEqual(welcome.cards(), [])
-        self.assertNotIn("/welcome", self.client.get("/").text)
+        self.assertNotIn("/welcome", self.client.get("/download").text)
+        self.assertEqual(self.client.get("/").headers["location"], "/find")
 
     def test_hayloft_opens_on_it_only_once(self):
         store.prepare()
@@ -35,9 +36,10 @@ class Welcome(unittest.TestCase):
         page = self.client.get("/welcome").text
         self.assertLess(page.index("Welcome to Hayloft"), page.index(">Got it</button>"))
         self.assertIn("See these cards again", page)
-        page = self.client.get("/")
+        page = self.client.get("/download")
         self.assertEqual(page.status_code, 200)
         self.assertIn(">0/3<", page.text)
+        self.assertEqual(self.client.get("/").headers["location"], "/find")  # only once
 
     def test_clearing_the_cards_and_starting_again(self):
         store.prepare()
@@ -60,5 +62,5 @@ class Welcome(unittest.TestCase):
         store.prepare()
         welcome.begin()
         page = self.client.get("/library").text
-        places = [page.index(f'<a href="{link}"') for link in ("/welcome", "/find", "/", "/library")]
+        places = [page.index(f'<a href="{link}"') for link in ("/welcome", "/find", "/download", "/library")]
         self.assertEqual(places, sorted(places))

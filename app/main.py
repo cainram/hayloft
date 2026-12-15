@@ -139,9 +139,13 @@ def list_context() -> dict:
 
 
 @app.get("/")
-def home(request: Request):
-    if welcome.comes_first():
-        return RedirectResponse("/welcome", 303)
+def home():
+    """Hayloft opens on Find, unless the Welcome page comes first."""
+    return RedirectResponse("/welcome" if welcome.comes_first() else "/find", 303)
+
+
+@app.get("/download")
+def download_page(request: Request):
     return templates.TemplateResponse(request, "downloads.html", list_context())
 
 
@@ -372,7 +376,7 @@ def add_album(
         if preview.back == "/find":  # there may be more to pick there
             finder.added(preview, title.strip() or preview.title)
             return Response(headers={"HX-Redirect": "/find"})
-    return Response(headers={"HX-Redirect": "/"})
+    return Response(headers={"HX-Redirect": "/download"})
 
 
 @app.post("/albums/{album_id}/stop")
@@ -387,7 +391,7 @@ def retry_album(request: Request, album_id: int):
     downloader.wake()
     if request.headers.get("hx-target") == "list":
         return downloads(request)
-    return Response(headers={"HX-Redirect": "/"})
+    return Response(headers={"HX-Redirect": "/download"})
 
 
 @app.delete("/albums/{album_id}/notice")
@@ -416,7 +420,7 @@ def find_album(album_id: int) -> albums.Album:
 def album_page(request: Request, album_id: int, back: str = ""):
     album = find_album(album_id)
     if album.pending and not album.done:
-        return RedirectResponse("/", 303)  # still in the queue, so nothing to show here
+        return RedirectResponse("/download", 303)  # still in the queue, so nothing to show here
     back = "/find" if back == "find" else "/library"
     return templates.TemplateResponse(
         request, "album.html", {"album": album, "back": back}
