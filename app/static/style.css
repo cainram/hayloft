@@ -92,7 +92,7 @@ main { padding-top: 1.5rem; padding-bottom: 4rem; }
 .card { padding: 1.25rem; }
 .above { display: block; margin-bottom: 0.35rem; padding: 0; color: var(--quiet); font-size: 0.875rem; }
 
-input[type="text"], input[type="search"] {
+input[type="text"], input[type="search"], select {
   width: 100%;
   padding: 0.65rem 0.8rem;
   border: 1px solid var(--line);

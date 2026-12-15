@@ -277,3 +277,48 @@ class FollowingFromFind(Bands):
         data = {"band_id": "busy", "name": "Busy Band", "about": "", "stay": "yes"}
         self.assertIn('class="problem"', self.web.post("/following", data=data, headers=HX).text)
 
+
+class TheSchedule(Bands):
+    def nights(self, minutes):
+        """Runs the night loop for a while, with a pretend clock."""
+        clock = [datetime(2027, 3, 9, 22, 0)]
+        ran = []
+
+        class Pretend(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return clock[0]
+
+        class Day(date):
+            @classmethod
+            def today(cls):
+                return clock[0].date()
+
+        def sleep(seconds):
+            clock[0] += timedelta(seconds=seconds)
+            if clock[0] > start + timedelta(minutes=minutes):
+                raise StopIteration
+
+        start = clock[0]
+        settings = {following.LAST_NIGHT: store.get_setting(following.LAST_NIGHT)}
+        with mock.patch.object(following.store, "get_setting", settings.get), \
+                mock.patch.object(following.store, "set_setting", settings.__setitem__), \
+                mock.patch.object(following.time_zone, "zone", lambda: "America/Chicago"), \
+                mock.patch.object(following, "datetime", Pretend), mock.patch.object(following, "date", Day), \
+                mock.patch.object(following.time, "sleep", sleep), \
+                mock.patch.object(following, "check_all", lambda: ran.append(clock[0])):
+            with self.assertRaises(StopIteration):
+                following._every_night()
+        return ran
+
+    def test_once_a_night_in_the_small_hours(self):
+        ran = self.nights(3 * 24 * 60)
+        self.assertEqual([moment.date().isoformat() for moment in ran], ["2027-03-10", "2027-03-11", "2027-03-12"])
+        self.assertTrue(all(1 <= moment.hour < 5 for moment in ran), ran)
+
+    def test_not_twice_when_tonight_already_ran(self):
+        store.set_setting(following.LAST_NIGHT, "2027-03-10")  # as before a change of time zone
+        ran = self.nights(2 * 24 * 60)
+        self.assertEqual([moment.date().isoformat() for moment in ran], ["2027-03-11"])
+        self.assertTrue(1 <= ran[0].hour < 5, ran)
+

@@ -35,6 +35,7 @@ from . import (
     logs,
     musicbrainz,
     store,
+    time_zone,
     trash,
     updates,
     welcome,
@@ -62,6 +63,7 @@ CHOICE_NAMES = {
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     new = store.prepare()
+    time_zone.apply()
     logs.start()
     if new:
         welcome.begin()
@@ -634,6 +636,7 @@ def settings_page(request: Request):
             "secret_key": cookies.secret_key(),
             "yt_dlp": updates.status(),
             "trash_count": len(store.trash()),
+            "time_zone": time_zone,
             "version": VERSION,
         },
         headers={"Cache-Control": "no-store"},
@@ -722,6 +725,12 @@ def erase_from_trash(request: Request, entry_id: int):
 def empty_trash(request: Request):
     trash.empty()
     return templates.TemplateResponse(request, "_trash.html", trash_context())
+
+
+@app.post("/settings/time-zone")
+def choose_time_zone(request: Request, zone: Annotated[str, Form(max_length=64)]):
+    time_zone.choose(zone)
+    return templates.TemplateResponse(request, "_time_zone.html", {"time_zone": time_zone})
 
 
 @app.post("/settings/welcome")

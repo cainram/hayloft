@@ -12,11 +12,11 @@ import time
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 
-from . import finder, musicbrainz, store
+from . import finder, musicbrainz, store, time_zone
 
 log = logging.getLogger("uvicorn.error")
 
-NIGHT = (1, 5)  # the check starts between 1 and 5 in the morning, server time
+NIGHT = (1, 5)  # the check starts between 1 and 5 in the morning, in Hayloft's time zone
 AGAIN = 3600  # seconds before a band that got no answer is tried again
 RETRIES = 3  # times a night
 SILENT_NIGHTS = 3  # nights without any answer before the page says so
@@ -147,15 +147,21 @@ def start() -> None:
 
 
 def _every_night() -> None:
+    planned, moment = None, datetime.max
     while True:
-        wait = (_tonight() - datetime.now()).total_seconds()
-        time.sleep(max(60, wait))
-        if store.get_setting(LAST_NIGHT) != date.today().isoformat():
-            store.set_setting(LAST_NIGHT, date.today().isoformat())
-            try:
-                check_all()
-            except Exception:  # whatever happens, try again the next night
-                log.exception("The nightly check of followed bands failed")
+        # A new time zone, or a check that ran, means a new moment.
+        if planned != (time_zone.zone(), store.get_setting(LAST_NIGHT)):
+            planned, moment = (time_zone.zone(), store.get_setting(LAST_NIGHT)), _tonight()
+        if datetime.now() >= moment:
+            if store.get_setting(LAST_NIGHT) == date.today().isoformat():
+                planned = None  # it ran today already, such as before the time zone changed
+            else:
+                store.set_setting(LAST_NIGHT, date.today().isoformat())
+                try:
+                    check_all()
+                except Exception:  # whatever happens, try again the next night
+                    log.exception("The nightly check of followed bands failed")
+        time.sleep(60)
 
 
 def _tonight() -> datetime:
