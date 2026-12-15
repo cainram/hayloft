@@ -6,6 +6,7 @@ minute in the small hours, each band's albums are asked for again.
 """
 
 import logging
+import queue
 import random
 import threading
 import time
@@ -23,6 +24,10 @@ SILENT_NIGHTS = 3  # nights without any answer before the page says so
 
 LAST_NIGHT = "following_last_night"  # the date of the last check that ran
 SILENT = "following_silent_nights"
+AUTOMATIC = "follow_on_download"  # "off" when turned off in Settings; on until then
+CAUGHT_UP = "follow_on_download_caught_up"  # the bands already in the Loft were followed
+
+_waiting: "queue.Queue[musicbrainz.Artist]" = queue.Queue()  # to follow, one at a time
 
 _checking = threading.Event()
 
@@ -63,20 +68,84 @@ def look_up(name: str) -> list[musicbrainz.Artist]:
     return finder._artists[key]
 
 
-def follow(artist: musicbrainz.Artist) -> None:
+def follow(artist: musicbrainz.Artist, patient: bool = False) -> None:
     """Follows a band. Its albums are taken from Find when it listed them already.
 
     The albums it has now are known. One that isn't out yet is held until its day.
     """
     albums = finder._albums.get(artist.id)
     if albums is None:
-        albums = finder._albums[artist.id] = musicbrainz.studio_albums(artist)
+        albums = finder._albums[artist.id] = musicbrainz.studio_albums(artist, night=patient)
     store.follow(
         {"id": artist.id, "name": artist.name, "about": artist.about},
         [{"id": album.id, "title": album.title, "date": _date(album),
           "state": "held" if _coming(_date(album)) else "known"} for album in albums],
     )
     log.info("Following %s (%s), with %s studio albums", artist.name, artist.id, len(albums))
+
+
+# --- Following bands whose albums are downloaded ----------------------------
+
+
+def automatic() -> bool:
+    return store.get_setting(AUTOMATIC) != "off"
+
+
+def set_automatic(on: bool) -> None:
+    store.set_setting(AUTOMATIC, None if on else "off")
+    log.info("Following bands on download: %s", "on" if on else "off")
+    if on:
+        catch_up()
+
+
+def downloaded(preview) -> None:
+    """An album went in the queue. With MusicBrainz's details, its band is followed.
+
+    Never a band that was unfollowed, and never Various Artists.
+    """
+    if not automatic() or preview.chosen is None:
+        return
+    band = preview.matches[preview.chosen].edition.band
+    if band and band.id not in followed() | store.unfollowed():
+        _waiting.put(band)
+
+
+def catch_up() -> None:
+    """Follows, once, the bands of the albums already in the Loft."""
+    if automatic() and store.get_setting(CAUGHT_UP) is None:
+        threading.Thread(target=_catch_up, name="catching up", daemon=True).start()
+
+
+def _catch_up() -> None:
+    seen = set()
+    for row in store.albums():
+        name = row["artist"].casefold()
+        if row["kind"] != "audio" or not row["release"] or name in seen:
+            continue
+        seen.add(name)
+        try:
+            band = musicbrainz.band_of_release(row["release"])
+        except musicbrainz.Unreachable:
+            log.warning("Couldn't ask who made %s - %s", row["artist"], row["title"])
+            continue
+        if band and band.id not in followed() | store.unfollowed():
+            _waiting.put(band)
+    store.set_setting(CAUGHT_UP, "yes")
+
+
+def _follow_waiting() -> None:
+    while True:
+        _follow_one(_waiting.get())
+
+
+def _follow_one(band: musicbrainz.Artist) -> None:
+    if band.id not in followed() | store.unfollowed() and automatic():
+        try:
+            follow(band, patient=True)
+        except musicbrainz.Unreachable:
+            log.warning("Couldn't follow %s: MusicBrainz gave no answer", band.name)
+        except Exception:
+            log.exception("Following %s failed", band.name)
 
 
 def unfollow(band_id: str) -> None:
@@ -144,6 +213,8 @@ def checking() -> bool:
 
 def start() -> None:
     threading.Thread(target=_every_night, name="following", daemon=True).start()
+    threading.Thread(target=_follow_waiting, name="following on download", daemon=True).start()
+    catch_up()
 
 
 def _every_night() -> None:

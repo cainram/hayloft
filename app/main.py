@@ -479,6 +479,7 @@ def add_album(
             return Response(html.escape(str(error)), media_type="text/html")
         downloader.wake()
         following.queued(preview.search)
+        following.downloaded(preview)
         if preview.back == "/find":  # there may be more to pick there
             finder.added(preview, title.strip() or preview.title)
             return Response(headers={"HX-Redirect": "/find"})
@@ -636,6 +637,7 @@ def settings_page(request: Request):
             "secret_key": cookies.secret_key(),
             "yt_dlp": updates.status(),
             "trash_count": len(store.trash()),
+            "follow_on_download": following.automatic(),
             "time_zone": time_zone,
             "version": VERSION,
         },
@@ -725,6 +727,12 @@ def erase_from_trash(request: Request, entry_id: int):
 def empty_trash(request: Request):
     trash.empty()
     return templates.TemplateResponse(request, "_trash.html", trash_context())
+
+
+@app.post("/settings/following")
+def follow_on_download(request: Request, on: Annotated[str, Form()] = ""):
+    following.set_automatic(bool(on))
+    return Response()
 
 
 @app.post("/settings/time-zone")

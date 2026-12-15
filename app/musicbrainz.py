@@ -62,6 +62,7 @@ class Edition:
     official: bool
     has_cover: bool
     songs: list[Song]
+    band: "Artist | None" = None  # the first artist credited, unless it is Various Artists
 
 
 @dataclass(frozen=True)
@@ -454,7 +455,23 @@ def _edition(release: dict) -> Edition:
         official=release.get("status") == "Official",
         has_cover=bool((release.get("cover-art-archive") or {}).get("front")),
         songs=songs,
+        band=band_of(release),
     )
+
+
+def band_of(release: dict) -> "Artist | None":
+    """Who made a release, by MusicBrainz's id: the first artist credited."""
+    credits = release.get("artist-credit") or []
+    artist = credits[0].get("artist") or {} if credits else {}
+    if not artist.get("id") or artist["id"] == VARIOUS:
+        return None
+    return Artist(artist["id"], artist.get("name") or credits[0].get("name", ""),
+                  artist.get("disambiguation") or "")
+
+
+def band_of_release(release_id: str) -> "Artist | None":
+    """Asks who made a release. Patient, as at night."""
+    return band_of(_ask(lambda: True, f"release/{release_id}", night=True, inc="artist-credits"))
 
 
 def _credit(item: dict) -> str:

@@ -4,6 +4,7 @@ import email.message
 import time
 import urllib.error
 from datetime import date, datetime, timedelta
+from types import SimpleNamespace
 from unittest import mock
 
 from app import finder, following, main, musicbrainz, store
@@ -322,3 +323,68 @@ class TheSchedule(Bands):
         self.assertEqual([moment.date().isoformat() for moment in ran], ["2027-03-11"])
         self.assertTrue(1 <= ran[0].hour < 5, ran)
 
+
+
+class FollowingOnDownload(Bands):
+    """Albums downloaded with MusicBrainz's details follow their band."""
+
+    def setUp(self):
+        super().setUp()
+        self.release = release_by(self.tin)
+        while not following._waiting.empty():
+            following._waiting.get_nowait()
+
+    def queue(self, chosen=0, band=None):
+        edition = musicbrainz._edition(release_by(band or self.tin))
+        found = SimpleNamespace(chosen=chosen, matches=[SimpleNamespace(edition=edition)], search=None)
+        following.downloaded(found)
+        while not following._waiting.empty():
+            following._follow_one(following._waiting.get_nowait())
+
+    def test_on_by_default(self):
+        self.assertIn('name="on" value="yes" checked', self.web.get("/settings").text)
+        self.queue()
+        self.assertEqual(following.followed(), {"a1"})
+        self.assertEqual(len(store.band_albums()), 3)
+
+    def test_not_without_musicbrainz_details_or_for_various_artists(self):
+        self.queue(chosen=None)
+        self.queue(band=musicbrainz.Artist(musicbrainz.VARIOUS, "Various Artists", ""))
+        self.assertEqual(following.followed(), set())
+
+    def test_an_unfollowed_band_stays_unfollowed(self):
+        self.queue()
+        self.web.delete("/following/a1", headers=HX)
+        self.queue()
+        self.assertEqual(following.followed(), set())
+        self.follow(self.tin)  # unless followed on purpose
+        self.web.delete("/following/a1", headers=HX)
+        self.follow(self.tin)
+        self.assertEqual(following.followed(), {"a1"})
+
+    def test_turned_off(self):
+        self.web.post("/settings/following", data={}, headers=HX)
+        self.assertNotIn('value="yes" checked', self.web.get("/settings").text)
+        self.queue()
+        self.assertEqual(following.followed(), set())
+        self.web.post("/settings/following", data={"on": "yes"}, headers=HX)
+        self.assertTrue(following.automatic())
+
+    def test_the_bands_already_in_the_loft_once(self):
+        for title, release in (("Paper Lanterns", "r1"), ("Copper Birds", "r2"), ("Songs", "")):
+            store.add_album(tracks=[], source="s", kind="audio", choice="m4a", title=title,
+                            artist="The Tin Sparrows", year="", folder=title, total=1, release=release)
+        with mock.patch.object(musicbrainz, "band_of_release", return_value=self.tin) as asked:
+            following._catch_up()
+            while not following._waiting.empty():
+                following._follow_one(following._waiting.get_nowait())
+            following.catch_up()
+        self.assertEqual(asked.call_count, 1)  # one question for the band, and only once
+        self.assertEqual(following.followed(), {"a1"})
+
+
+def release_by(artist):
+    return {"id": "r1", "title": "Songs", "status": "Official", "media": [],
+            "release-group": {"id": "g1", "first-release-date": "1991"},
+            "artist-credit": [{"name": artist.name, "joinphrase": "",
+                               "artist": {"id": artist.id, "name": artist.name, "disambiguation": artist.about}}]}

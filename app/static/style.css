@@ -138,6 +138,8 @@ h2 { margin: 0 0 0.75rem; font-size: 1.1rem; }
 .row { display: flex; align-items: center; gap: 0.6rem; }
 .row > :first-child { flex: 1; }
 .field { margin-top: 1rem; }
+.check { display: flex; align-items: center; gap: 0.6rem; cursor: pointer; }
+.check input { width: 1.1rem; height: 1.1rem; margin: 0; accent-color: var(--strong); }
 .hint { margin-top: 0.75rem; color: var(--quiet); font-size: 0.9rem; }
 .steps { margin: 0.75rem 0 1rem; padding-left: 1.4rem; }
 .steps li { display: list-item; margin: 0 0 0.4rem; padding: 0; border: 0; background: none; }
