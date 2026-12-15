@@ -1,5 +1,19 @@
 {# An artist's studio albums, on the Find page. Picking one searches for it. #}
 {% from "_held.html" import note, watch %}
+{% macro follow(artist) %}
+{% if artist.id in followed_bands() %}
+<span class="detail following">Following</span>
+{% else %}
+<form class="following" hx-post="/following" hx-target="this" hx-swap="outerHTML">
+  <input type="hidden" name="band_id" value="{{ artist.id }}">
+  <input type="hidden" name="name" value="{{ artist.name }}">
+  <input type="hidden" name="about" value="{{ artist.about }}">
+  <input type="hidden" name="stay" value="yes">
+  <button class="button follow" type="submit"><span>Follow</span><span class="busy">Following…</span></button>
+</form>
+{% endif %}
+{% endmacro %}
+<div class="row artist-line">
 <p class="detail count" role="status">
   {%- if search.busy %}Asking MusicBrainz…
   {%- elif search.unreachable %}<span class="problem">MusicBrainz is too busy to answer. Try again in a minute, or type an album too.</span>
@@ -7,6 +21,8 @@
   {%- elif not search.albums %}No studio albums by {{ search.known.name }} on MusicBrainz. Check the spelling, or type an album too.
   {%- else %}{{ search.albums | length }} studio {{ "album" if search.albums | length == 1 else "albums" }} by <b>{{ search.known.name }}</b>{% if search.known.about %}, {{ search.known.about }}{% endif %}
   {%- endif %}</p>
+{% if search.known and not search.busy and not search.unreachable %}{{ follow(search.known) }}{% endif %}
+</div>
 {% if search.others %}
 <div class="others">
   <span class="detail">Not this one?</span>

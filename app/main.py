@@ -146,6 +146,7 @@ templates.env.globals["asset"] = asset
 templates.env.globals["welcome_progress"] = welcome.progress
 templates.env.globals["choice_names"] = CHOICE_NAMES
 templates.env.globals["following_count"] = following.count
+templates.env.globals["followed_bands"] = following.followed
 
 
 def list_context() -> dict:
@@ -304,11 +305,16 @@ def follow_band(
     band_id: Annotated[str, Form(max_length=36)],
     name: Annotated[str, Form(max_length=500)],
     about: Annotated[str, Form(max_length=500)] = "",
+    stay: Annotated[str, Form()] = "",
 ):
+    """Follows a band. From Find, the page stays as it is, saying "Following"."""
     try:
         following.follow(musicbrainz.Artist(band_id, name, about))
     except musicbrainz.Unreachable:
-        return Response("MusicBrainz is too busy to answer. Try again in a minute.")
+        problem = "MusicBrainz is too busy to answer. Try again in a minute."
+        return Response(f'<span class="problem">{problem}</span>' if stay else problem)
+    if stay:
+        return HTMLResponse('<span class="detail following">Following</span>')
     return Response(headers={"HX-Redirect": "/following"})
 
 

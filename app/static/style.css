@@ -194,6 +194,8 @@ li { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.6rem; pad
 .title { overflow-wrap: anywhere; font-weight: 600; }
 .detail, .empty { color: var(--quiet); font-size: 0.9rem; }
 .count { margin-bottom: 0.6rem; }
+.artist-line { align-items: baseline; margin-bottom: 0.6rem; }
+.artist-line .count { margin-bottom: 0; }
 .problem { color: var(--problem); font-size: 0.9rem; }
 .danger { color: var(--problem); }
 #message:not(:empty) { margin-top: 0.5rem; }

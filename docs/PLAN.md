@@ -193,7 +193,8 @@ The whole brief is in [`briefs/following.md`](briefs/following.md).
 - A band is followed by its MusicBrainz ID, never by name. Unfollow forgets the
   band, its albums and its notifications, with no "are you sure?".
 - **From Find:** a Follow button beside the artist's name in their list of
-  albums, or "Following" as plain text. It asks MusicBrainz nothing more.
+  albums, or "Following" as plain text. It asks MusicBrainz nothing more. The page
+  stays as it is.
 - **The nightly check,** once a night at a random minute between 1 and 5 in the
   morning, in the server's own time zone: one
   request per band, for the same studio albums as Find's artist list, every page
