@@ -1,9 +1,10 @@
 # Hayloft
 
-A web app for your own server that downloads YouTube videos, albums and
-playlists, as video or as audio only. It finds albums by their name and checks
-them with MusicBrainz. Then it names, numbers and tags them in the standard way,
-ready to be moved to wherever you keep your media.
+A web app for your own server that downloads whole music albums from YouTube.
+Type an artist and an album, and Hayloft finds a complete copy, checks it track
+by track with MusicBrainz, and saves it named, numbered and tagged in the
+standard way, ready to move to wherever you keep your music. It can also follow
+your favorite bands and tell you when a new album comes out.
 
 It is made for one person, on a home network, using a desktop browser.
 
@@ -19,29 +20,38 @@ It is made for one person, on a home network, using a desktop browser.
   MusicBrainz, a free encyclopedia of music, track by track.
 - **Shows what's wrong before you download:** missing tracks, extra ones, or music
   videos in place of the album's own recordings.
-- **Follows bands.** Hayloft checks MusicBrainz every night for new studio
-  albums by the bands you follow, and counts them in the menu. Downloading an
-  album follows its band, unless you turn that off.
-- **Takes links too.** Paste one to a video, an album or a playlist.
-- **Names and tags albums properly,** with the artist, album, title, track number,
-  year and cover, in files like `Artist/Album/01 - Title.m4a`.
-- **Saves audio as M4A or MP3, and video as MP4,** in the best quality, 1080p or
-  720p.
+- **Names and tags albums properly,** with MusicBrainz's artist, album, titles,
+  track order, year and cover, in files like `Artist/Album/01 - Title.m4a`, as M4A
+  or MP3.
 - **Never calls an incomplete album complete.** It says which tracks are missing
   and can try them again.
+- **Follows bands.** Every night, Hayloft checks MusicBrainz for new studio albums
+  by the bands you follow, and counts them in the menu. Downloading an album
+  follows its band, unless you turn that off.
+- **Takes links too.** Paste one to an album or a playlist.
 - **Hands over the files** one by one, as a zip, or straight from their folder.
 - **Keeps yt-dlp up to date** by itself. That is the part that downloads from
   YouTube.
 
-It isn't a media library. It fetches files, and what you do with them next is up
-to you.
+It isn't a media library or a player. It fetches albums, and what you do with them
+next is up to you.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/preview-dark.png">
   <img src="docs/images/preview-light.png" alt="The preview of an album, with its cover, names, year and tracks, and a line saying it matches MusicBrainz: 10 of 10 tracks">
 </picture>
 
-<sub>The band in these pictures is invented.</sub>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/following-dark.png">
+  <img src="docs/images/following-light.png" alt="The Following page: two new albums by followed bands, with Find and Dismiss, and four bands followed, one with an album coming in February">
+</picture>
+
+<sub>The bands in these pictures are invented.</sub>
+
+### Videos too
+
+Hayloft also downloads single videos and video playlists from a link, as MP4 in
+the best quality, 1080p or 720p. A playlist becomes a folder of numbered videos.
 
 ## Install
 
