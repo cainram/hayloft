@@ -6,6 +6,7 @@ import os
 import time
 import zoneinfo
 from datetime import datetime
+from functools import cache
 
 from . import store
 
@@ -15,18 +16,24 @@ SETTING = "time_zone"
 log = logging.getLogger("uvicorn.error")
 
 
+@cache
+def _known() -> frozenset[str]:
+    return frozenset(zoneinfo.available_timezones())
+
+
+@cache
 def zones() -> list[str]:
     """The places to choose from, such as Europe/Paris, in alphabetical order."""
     odd = ("Etc/", "SystemV/", "posix/", "right/", "US/", "Canada/", "Mexico/", "Brazil/", "Chile/")
     return sorted(
-        name for name in zoneinfo.available_timezones()
+        name for name in _known()
         if "/" in name and not name.startswith(odd)
     ) + ["UTC"]
 
 
 def zone() -> str:
     chosen = store.get_setting(SETTING)
-    return chosen if chosen in zoneinfo.available_timezones() else DEFAULT
+    return chosen if chosen in _known() else DEFAULT
 
 
 def apply() -> None:

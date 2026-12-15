@@ -152,12 +152,15 @@ def _every_night() -> None:
         # A new time zone, or a check that ran, means a new moment.
         if planned != (time_zone.zone(), store.get_setting(LAST_NIGHT)):
             planned, moment = (time_zone.zone(), store.get_setting(LAST_NIGHT)), _tonight()
-        if datetime.now() >= moment and store.get_setting(LAST_NIGHT) != date.today().isoformat():
-            store.set_setting(LAST_NIGHT, date.today().isoformat())
-            try:
-                check_all()
-            except Exception:  # whatever happens, try again the next night
-                log.exception("The nightly check of followed bands failed")
+        if datetime.now() >= moment:
+            if store.get_setting(LAST_NIGHT) == date.today().isoformat():
+                planned = None  # it ran today already, such as before the time zone changed
+            else:
+                store.set_setting(LAST_NIGHT, date.today().isoformat())
+                try:
+                    check_all()
+                except Exception:  # whatever happens, try again the next night
+                    log.exception("The nightly check of followed bands failed")
         time.sleep(60)
 
 
