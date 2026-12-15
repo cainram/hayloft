@@ -6,7 +6,9 @@ page leaves the menu. Settings can bring it back.
 
 from . import store
 
-CARDS = ("cookies", "musicbrainz", "pages")
+CARDS = ("cookies", "musicbrainz", "pages", "following")
+# Cards added in an update. Installs that cleared the others see them once.
+LATER = ("following",)
 
 SHOWING = "showing"
 UNSEEN = "welcome_unseen"  # set until the page has been opened once
@@ -16,7 +18,17 @@ def begin() -> None:
     """Shows every card, as on a new install."""
     for card in CARDS:
         store.set_setting(f"welcome_{card}", SHOWING)
+    for card in LATER:
+        store.set_setting(f"welcome_{card}_offered", "yes")
     store.set_setting(UNSEEN, "yes")
+
+
+def offer_later_cards() -> None:
+    """Shows each card added since this install began, once."""
+    for card in LATER:
+        if store.get_setting(f"welcome_{card}_offered") is None:
+            store.set_setting(f"welcome_{card}", SHOWING)
+            store.set_setting(f"welcome_{card}_offered", "yes")
 
 
 def clear(card: str) -> None:

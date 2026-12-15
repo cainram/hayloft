@@ -65,6 +65,7 @@ async def lifespan(_: FastAPI):
     logs.start()
     if new:
         welcome.begin()
+    welcome.offer_later_cards()
     downloader.prepare()
     log.info(
         "Hayloft %s started with yt-dlp %s. Cookies: %s. Free disk space: %s",

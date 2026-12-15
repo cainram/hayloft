@@ -32,23 +32,24 @@ class Welcome(unittest.TestCase):
         welcome.begin()
         self.client.get("/library")  # how the installer checks that Hayloft runs
         self.assertEqual(self.client.get("/").headers["location"], "/welcome")
-        self.assertEqual(self.client.get("/welcome").text.count(">Got it</button>"), 3)
+        self.assertEqual(self.client.get("/welcome").text.count(">Got it</button>"), 4)
         page = self.client.get("/welcome").text
         self.assertLess(page.index("Welcome to Hayloft"), page.index(">Got it</button>"))
         self.assertIn("See these cards again", page)
         page = self.client.get("/download")
         self.assertEqual(page.status_code, 200)
-        self.assertIn(">0/3<", page.text)
+        self.assertIn(">0/4<", page.text)
         self.assertEqual(self.client.get("/").headers["location"], "/find")  # only once
 
     def test_clearing_the_cards_and_starting_again(self):
         store.prepare()
         welcome.begin()
-        self.assertIn(">1/3<", self.client.post("/welcome/pages", headers=HX).text)
-        self.assertIn(">1/3<", self.client.post("/welcome/pages", headers=HX).text)
-        self.assertIn(">1/3<", self.client.post("/welcome/nonsense", headers=HX).text)
-        self.assertEqual(welcome.cards(), ["cookies", "musicbrainz"])
+        self.assertIn(">1/4<", self.client.post("/welcome/pages", headers=HX).text)
+        self.assertIn(">1/4<", self.client.post("/welcome/pages", headers=HX).text)
+        self.assertIn(">1/4<", self.client.post("/welcome/nonsense", headers=HX).text)
+        self.assertEqual(welcome.cards(), ["cookies", "musicbrainz", "following"])
         self.client.post("/welcome/cookies", headers=HX)
+        self.client.post("/welcome/following", headers=HX)
         last = self.client.post("/welcome/musicbrainz", headers=HX)
         self.assertEqual(last.headers["hx-redirect"], "/")
         self.assertEqual(self.client.get("/welcome").headers["location"], "/")
@@ -56,7 +57,22 @@ class Welcome(unittest.TestCase):
 
         again = self.client.post("/settings/welcome", headers=HX)
         self.assertEqual(again.headers["hx-redirect"], "/welcome")
-        self.assertEqual(len(welcome.cards()), 3)
+        self.assertEqual(len(welcome.cards()), 4)
+
+    def test_an_older_install_sees_the_new_card_once(self):
+        store.prepare()  # cleared the first three long ago
+        welcome.offer_later_cards()
+        self.assertEqual(welcome.cards(), ["following"])
+        page = self.client.get("/library").text
+        self.assertIn(">3/4<", page)
+        self.assertEqual(self.client.get("/").headers["location"], "/find")  # not opened on it
+        self.assertIn("Follow your favorite bands", self.client.get("/welcome").text)
+        self.assertEqual(self.client.post("/welcome/following", headers=HX).headers["hx-redirect"], "/")
+        welcome.offer_later_cards()  # the next restart
+        self.assertEqual(welcome.cards(), [])
+        welcome.begin()  # and a new install sees it with the others, only once
+        welcome.offer_later_cards()
+        self.assertEqual(len(welcome.cards()), 4)
 
     def test_the_order_of_the_menu(self):
         store.prepare()
