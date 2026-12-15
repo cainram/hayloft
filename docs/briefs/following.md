@@ -162,4 +162,6 @@ Dec 15, 2026:
   until its release day, like one announced later, so it isn't missed.
 - Hayloft uses the server's own time zone, so "the small hours" are the server's.
   The log shows local time too.
+- Later the same day: the time zone is chosen on a card in Settings instead,
+  Central Time (America/Chicago) until then.
 

@@ -1,0 +1,12 @@
+<section id="time-zone" class="card">
+  <h2>Time zone</h2>
+  <div class="row">
+    <select name="zone" aria-label="Time zone" hx-post="/settings/time-zone" hx-trigger="change" hx-target="#time-zone" hx-swap="outerHTML">
+      {% for name in time_zone.zones() %}
+      <option value="{{ name }}"{% if name == time_zone.zone() %} selected{% endif %}>{{ time_zone.label(name) }}</option>
+      {% endfor %}
+    </select>
+    <p class="detail">It's {{ time_zone.now() }} there now.</p>
+  </div>
+  <p class="hint">For the times in the log, and for the nightly check of the bands you follow, which runs in the small hours.</p>
+</section>

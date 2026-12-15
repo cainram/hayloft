@@ -17,7 +17,7 @@ OLDER = 9  # how many older files to keep
 
 
 class _Lines(logging.Formatter):
-    converter = time.localtime  # the server's own time zone
+    converter = time.localtime  # the time zone chosen in Settings
 
     def __init__(self):
         super().__init__("%(asctime)s %(levelname)-7s %(message)s", "%Y-%m-%d %H:%M:%S")

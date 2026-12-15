@@ -12,6 +12,4 @@ services:
       - "${HAYLOFT_PORT:-8080}:8080"
     volumes:
       - ./data:/data
-      # Hayloft keeps the server's time zone, for its log and the nightly check.
-      - /etc/localtime:/etc/localtime:ro
       - "${HAYLOFT_DOWNLOADS:-./downloads}:/downloads"
