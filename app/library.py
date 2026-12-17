@@ -68,6 +68,15 @@ def chosen(picked: list[str]) -> tuple[list[albums.Album], list]:
     )
 
 
+def _bands_name(bands: list[str]) -> str:
+    """What a zip of these bands is called: one or two by name, or the two
+    shortest and "more". Always the same name for the same bands."""
+    if len(bands) > 2:
+        shortest = sorted(bands, key=lambda band: (len(band), band.casefold()))
+        return f"{shortest[0]}, {shortest[1]}, more"
+    return ", ".join(sorted(bands, key=str.casefold))
+
+
 def bundle(picked: list[str]) -> tuple[str, list[tuple[Path, str]]]:
     """Several downloads in one zip: its name, and its files with their places.
 
@@ -75,7 +84,8 @@ def bundle(picked: list[str]) -> tuple[str, list[tuple[Path, str]]]:
     music and video programs like it.
     """
     files: list[tuple[Path, str]] = []
-    artists, taken, complete = set(), set(), True
+    bands: dict[str, str] = {}
+    taken, complete = set(), True
 
     def free(place: str, ending: str = "") -> str:
         """The same name twice becomes (2), also where capitals don't count."""
@@ -91,15 +101,13 @@ def bundle(picked: list[str]) -> tuple[str, list[tuple[Path, str]]]:
         folder = names.safe(album.title)
         if album.artist:
             folder = f"{names.safe(album.artist)}/{folder}"
+            bands.setdefault(album.artist.casefold(), album.artist)
         files += albums.files(album, free(folder))
-        artists.add(album.artist)
         complete = complete and album.complete
     for row in singles:
         path = DOWNLOADS / row["path"]
         files.append((path, free(path.stem, path.suffix)))
-        artists.add("")
 
     files = [(path, place) for path, place in files if path.is_file()]
-    [name] = artists if len(artists) == 1 else [""]
-    name = names.safe(name) if name else "Hayloft"
+    name = names.safe(_bands_name(list(bands.values()))) if bands else "Hayloft"
     return f"{name}.zip" if complete else f"{name} - incomplete.zip", files

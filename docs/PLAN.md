@@ -107,9 +107,14 @@ Changed only with the owner's agreement.
   It goes on to the next track by itself and stops when the page is left. Nothing more: no
   playlists, shuffle or playing in the background.
 - **Several at once:** check the boxes in the Loft and click "Download" in the bar
-  that appears, to get one zip laid out as `Artist/Album/01 - Title`. It is named
-  after the artist, or "Hayloft.zip" if there are more. "Trash" in the same bar
-  moves them all to the Trash, after the browser asks "are you sure?".
+  that appears, to get one zip laid out as `Artist/Album/01 - Title`. The box on
+  the line that counts the items checks everything shown: the whole Loft, or what
+  a search found. The zip is named after the bands: `Band.zip` for one,
+  `Band A, Band B.zip` for two (in alphabetical order), and for more the two
+  shortest names and "more", such as `Low, Wire, more.zip`. Singles count for
+  nothing, and capitals don't make a band different. With no band at all it is
+  "Hayloft.zip". "Trash" in the same bar moves them all to the Trash, after the
+  browser asks "are you sure?".
 - **Music videos:** YouTube sometimes puts music videos in an album's playlist.
   Their sound isn't the album's and can include intros and talking. The preview
   of an audio download warns about them, marks each one and offers Cancel, so

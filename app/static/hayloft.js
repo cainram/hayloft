@@ -58,24 +58,43 @@ document.addEventListener("click", (event) => {
   setTimeout(() => (button.textContent = "Copy"), 1500);
 });
 
-// Picking several things in the Loft, to download as one zip or trash. What is picked
-// stays picked while searching, even when it isn't in the list just now.
+// Picking several things in the Loft, or all that is shown, to download as one zip
+// or trash. What is picked stays picked while searching, even when it isn't in the
+// list just now. Download sends them as a form, as a whole Loft is too long for a link.
 const picked = new Set();
 
 function showPicked() {
   const bar = document.getElementById("picked");
   if (!bar) return;
-  for (const box of document.querySelectorAll(".pick")) box.checked = picked.has(box.value);
+  const boxes = [...document.querySelectorAll(".pick")];
+  for (const box of boxes) box.checked = picked.has(box.value);
+  const all = document.querySelector(".pick-all");
+  if (all) {
+    const shown = boxes.filter((box) => box.checked).length;
+    all.checked = shown > 0 && shown === boxes.length;
+    all.indeterminate = shown > 0 && shown < boxes.length;
+  }
   bar.hidden = !picked.size;
   bar.querySelector("p").textContent = `${picked.size} selected`;
   const items = picked.size === 1 ? "1 item" : `${picked.size} items`;
   bar.querySelector(".danger").setAttribute("hx-confirm", `Are you sure you want to move ${items} to the Trash?`);
-  bar.querySelector("a").href = "/library/zip?" + [...picked].map((item) => `item=${item}`).join("&");
+  const form = bar.querySelector("form");
+  form.querySelectorAll("input").forEach((input) => input.remove());
+  for (const item of picked) {
+    form.append(Object.assign(document.createElement("input"), { type: "hidden", name: "item", value: item }));
+  }
 }
 document.addEventListener("change", (event) => {
-  if (!event.target.matches(".pick")) return;
-  if (event.target.checked) picked.add(event.target.value);
-  else picked.delete(event.target.value);
+  if (event.target.matches(".pick-all")) {
+    // Everything shown just now: the whole Loft, or what the search found.
+    for (const box of document.querySelectorAll(".pick")) {
+      if (event.target.checked) picked.add(box.value);
+      else picked.delete(box.value);
+    }
+  } else if (event.target.matches(".pick")) {
+    if (event.target.checked) picked.add(event.target.value);
+    else picked.delete(event.target.value);
+  } else return;
   showPicked();
 });
 document.addEventListener("click", (event) => {

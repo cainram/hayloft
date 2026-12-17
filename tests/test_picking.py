@@ -23,8 +23,11 @@ class Picking(Pretend):
         self.work()
         return f"album-{number}"
 
-    def get(self, *picked):
-        answer = self.web.get("/library/zip", params={"item": picked})
+    def get(self, *picked, post=False):
+        if post:
+            answer = self.web.post("/library/zip", data={"item": list(picked)})
+        else:
+            answer = self.web.get("/library/zip", params={"item": picked})
         if answer.status_code != 200:
             return answer.status_code, []
         name = unquote(answer.headers["content-disposition"].partition("''")[2])
@@ -46,9 +49,34 @@ class Picking(Pretend):
         name, files = self.get(
             self.album(title="One"), self.album(title="One", artist="AC/DC"), self.single("Clip.mp4")
         )
-        self.assertEqual(name, "Hayloft.zip")
+        self.assertEqual(name, "AC⧸DC, The Band.zip")
         self.assertIn("AC⧸DC/One/01 - First.m4a", files)
         self.assertIn("Clip.mp4", files)
+
+    def test_named_after_the_bands(self):
+        two = [self.album(title="One"), self.album(title="Two", artist="ABBA")]
+        self.assertEqual(self.get(*two)[0], "ABBA, The Band.zip")
+        more = [*two, self.album(title="Three", artist="Wire"), self.album(title="Four", artist="Low")]
+        self.assertEqual(self.get(*more)[0], "Low, ABBA, more.zip")
+        tie = [self.album(title="Five", artist="Yes"), self.album(title="Six", artist="Can")]
+        self.assertEqual(self.get(*more, *tie)[0], "Can, Low, more.zip")
+        spelled = [*two, self.album(title="Seven", artist="the band")]
+        self.assertEqual(self.get(*spelled)[0].casefold(), "abba, the band.zip")
+        self.assertEqual(self.get(self.single("Clip.mp4"))[0], "Hayloft.zip")
+
+    def test_sent_as_a_form(self):
+        many = [self.album(title="One"), self.album(title="Two", artist="Wire")]
+        many += [f"album-{number}" for number in range(1000, 3000)]
+        name, files = self.get(*many, post=True)
+        self.assertEqual(name, "The Band, Wire.zip")
+        self.assertEqual(len(files), 8)
+        self.assertEqual(self.get(post=True)[0], 404)
+        self.assertEqual(self.web.post("/library").status_code, 403)
+
+    def test_select_all_box(self):
+        self.album(title="One")
+        self.assertIn('class="pick-all"', self.web.get("/library").text)
+        self.assertNotIn('class="pick-all"', self.web.get("/library/list", params={"q": "zzz"}).text)
 
     def test_the_same_name_twice(self):
         name, files = self.get(self.album(title="Same"), self.album(title="SAME"))
