@@ -1,7 +1,8 @@
 {% import "_item.html" as show with context %}
 <section id="library">
   {% if items %}
-  <p class="detail count">{{ items | length }} {{ "item" if items | length == 1 else "items" }}</p>
+  <label class="detail count all"><input class="pick-all" type="checkbox" aria-label="Select all" autocomplete="off">
+    {{ items | length }} {{ "item" if items | length == 1 else "items" }}</label>
   <ul>
     {% for item in items %}
     <li>

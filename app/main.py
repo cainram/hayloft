@@ -13,6 +13,7 @@ from typing import Annotated, Literal
 from urllib.parse import quote
 
 from fastapi import FastAPI, Form, HTTPException, Query, Request, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import (
     FileResponse,
     HTMLResponse,
@@ -93,11 +94,13 @@ async def only_from_hayloft(request: Request, answer):
     """Stops other websites from pressing Hayloft's buttons behind your back.
 
     Hayloft's pages add this header; a browser won't let another site add it.
-    The extension's door, /api/, has the secret key instead.
+    The extension's door, /api/, has the secret key instead. The Loft's zip is
+    sent as a plain form, which can't add it, and changes nothing.
     """
     if (
         request.method not in ("GET", "HEAD")
         and not request.url.path.startswith("/api/")
+        and request.url.path != "/library/zip"
         and "hx-request" not in request.headers
     ):
         return Response("This must be sent from Hayloft's own pages.", 403)
@@ -552,6 +555,19 @@ def album_zip(album_id: int):
 @app.get("/library/zip")
 def picked_zip(item: Annotated[list[str], Query()] = []):
     """Everything that was checked in the Loft, as one zip."""
+    return send_picked(item)
+
+
+@app.post("/library/zip")
+async def posted_zip(request: Request):
+    """The same, sent as a form: a whole Loft is too long for a web address,
+    and can have more than the 1000 fields a form may usually hold."""
+    async with request.form(max_fields=100_000) as form:
+        item = [str(value) for value in form.getlist("item")]
+    return await run_in_threadpool(send_picked, item)
+
+
+def send_picked(item: list[str]) -> StreamingResponse:
     name, files = library.bundle(item)
     if not files:
         raise HTTPException(404, "None of those are in the Loft anymore.")

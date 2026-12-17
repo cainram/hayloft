@@ -211,6 +211,9 @@ li { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.6rem; pad
 .floating { position: sticky; bottom: 1rem; border-color: var(--strong); box-shadow: 0 4px 16px rgb(0 0 0 / 0.2); }
 .floating[hidden] { display: none; }
 #picked .main { margin-left: 0; }
+#picked form { display: contents; }
+.all { display: flex; align-items: center; gap: 0.6rem; width: fit-content; padding-left: calc(1rem + 1px); cursor: pointer; }
+.all .pick-all { flex: none; width: 1.15rem; height: 1.15rem; margin: 0 0.3rem 0 0; accent-color: var(--strong); cursor: pointer; }
 
 /* Playing an album's tracks, to check them */
 .play, .close { flex: none; width: 2.2rem; height: 2.2rem; padding: 0.3rem; border: 0; border-radius: 50%; background: none; color: var(--text); cursor: pointer; }

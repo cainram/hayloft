@@ -13,6 +13,6 @@
   <button class="button clear" type="button">Clear</button>
   <button class="button danger" type="button" hx-delete="/library" hx-vals="js:{item: [...picked]}"
           hx-include="#search" hx-target="#library" hx-swap="outerHTML" hx-disabled-elt="this">Trash</button>
-  <a class="button main" download>Download</a>
+  <form method="post" action="/library/zip"><button class="button main" type="submit">Download</button></form>
 </div>
 {% endblock %}
