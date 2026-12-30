@@ -231,6 +231,20 @@ class Finding(Searching):
         self.assertEqual(self.web.get("/find").status_code, 200)
 
 
+    def test_clear(self):
+        self.web.post("/find", data={"artist": "The Band", "album": "Songs", "audio_format": "mp3"}, headers=HX)
+        self.assertEqual(self.web.post("/find/clear").status_code, 403)
+        answer = self.web.post("/find/clear", headers=HX)
+        self.assertEqual(answer.headers["HX-Redirect"], "/find")
+        self.assertIsNone(finder.current())
+        page = self.web.get("/find").text
+        self.assertIn('name="artist" type="text" value=""', page)
+        self.assertIn('name="album" type="text" value=""', page)
+        self.assertNotIn("The Band", page)
+        self.assertIn('value="mp3" checked', page)  # the format stays
+        self.assertEqual(self.web.post("/find/clear", headers=HX).status_code, 200)  # also when empty
+
+
 class FindingAnArtist(Searching):
     """With only an artist, their albums are listed."""
 
@@ -288,6 +302,14 @@ class FindingAnArtist(Searching):
             self.post(artist="Nobody")
             self.assertIn("doesn't know this artist", self.web.get("/find").text)
         self.assertEqual(self.calls, ["the band", "a1", "Nobody"])
+
+    def test_clear_after_an_artist(self):
+        self.post(artist="the band")
+        self.assertIn("studio albums by", self.web.get("/find").text)
+        self.web.post("/find/clear", headers=HX)
+        page = self.web.get("/find").text
+        self.assertNotIn("studio albums by", page)
+        self.assertNotIn("The Band", page)
 
     def test_picking_an_album_and_going_back(self):
         self.known = [musicbrainz.Artist("a1", "The Bánd", "")]

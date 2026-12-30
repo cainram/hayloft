@@ -101,6 +101,10 @@ class Picking(Pretend):
         self.assertIn(f'value="{part}" aria-label="Select Part" autocomplete="off" data-incomplete="Part, 2 of 3 tracks"', page)
         self.assertNotIn(f'value="{whole}" aria-label="Select Whole" autocomplete="off" data-incomplete', page)
         self.assertIn('class="button review" type="button" hidden', page)
+        bar = page[page.index('id="picked"'):]
+        order = ['role="status"', 'class="problem incomplete"', 'class="button review"', 'class="button clear"',
+                 'class="button danger"', ">Download<"]
+        self.assertEqual([bar.index(part) for part in order], sorted(bar.index(part) for part in order))
 
     def test_review(self):
         whole, clip = self.album(title="Whole"), self.single("Clip.mp4")

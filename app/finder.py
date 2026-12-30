@@ -207,6 +207,13 @@ def _is_it(album: albums.Album, wanted: musicbrainz.Album, artist: str) -> bool:
     )
 
 
+def clear() -> None:
+    """Forgets the search, for a clean Find page. One still running stops asking."""
+    global _search
+    _search = None
+    log.info("Find was cleared")
+
+
 def start_artist(name: str, artist_id: str = "") -> Artist:
     """Begins listing an artist's albums. The id picks one of several namesakes."""
     global _search

@@ -105,6 +105,8 @@ input[type="search"] { background: var(--card); }
 ::placeholder { color: var(--quiet); opacity: 1; }
 
 .choices { display: flex; align-items: flex-end; gap: 1.5rem; margin-top: 1rem; }
+.find-buttons { display: flex; gap: 0.6rem; margin-left: auto; }
+.find-buttons .main { margin-left: 0; }
 .switch { margin: 0; padding: 0; border: 0; }
 .switch label { display: inline-block; position: relative; cursor: pointer; }
 .switch input { position: absolute; opacity: 0; }

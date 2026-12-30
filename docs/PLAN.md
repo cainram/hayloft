@@ -116,10 +116,10 @@ Changed only with the owner's agreement.
   nothing, and capitals don't make a band different. With no band at all it is
   "Hayloft.zip", and it never says "incomplete". "Trash" in the same bar moves
   them all to the Trash, after the browser asks "are you sure?".
-- **Incomplete albums among them:** as soon as one is checked, a red line beside
-  Download says so: "Incomplete: Album, 9 of 12 tracks" for one, "3 incomplete
-  albums" for more. Download still takes one click, with no question. "Review"
-  beside it shows only the incomplete albums checked, with "← Back" to the list as
+- **Incomplete albums among them:** as soon as one is checked, a red line after
+  the count of checked items says so: "Incomplete: Album, 9 of 12 tracks" for one,
+  "3 incomplete albums" for more. The bar reads: count, that line, Review, Clear,
+  Trash, Download. Download still takes one click, with no question. "Review" shows only the incomplete albums checked, with "← Back" to the list as
   it was; every check stays as it was meanwhile. Trash keeps the review list.
 - **Music videos:** YouTube sometimes puts music videos in an album's playlist.
   Their sound isn't the album's and can include intros and talking. The preview
@@ -153,6 +153,8 @@ Changed only with the owner's agreement.
 ### Find
 
 - Two boxes, Artist and Album. Nothing is searched until "Find" is clicked.
+  "Clear" beside it empties both boxes and forgets the results, for a clean page;
+  a search still running stops asking. The format stays as it was.
 - With only an artist, it lists their studio albums with the year, oldest first:
   no live albums, compilations or singles. "Find" beside one searches for that
   album, and "All albums by …" goes back. Others with a similar name are offered
