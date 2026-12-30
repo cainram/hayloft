@@ -3,7 +3,7 @@
 Dec 30, 2026
 
 Keep a small copy of each cover shown on the Following page on the server, so the
-page loads quickly with a long list of bands. Not built yet. These notes were
+page loads quickly with a long list of bands. Built: see the end. These notes were
 written from reading the code, without running it: check them against the code
 before relying on them, and measure the page before and after.
 
@@ -114,3 +114,17 @@ use. So:
 2. Reload the page. The covers should appear almost at once.
 3. Follow a band. Its cover appears, and is quick on the next visit.
 4. Unfollow it. The page works as before.
+
+## What was found and agreed while building
+
+- The notes matched the code. Built as suggested, in `app/covers.py`.
+- Covers that got no answer are tried again after an hour. Dismissing a
+  notification also wakes the covers, so one no longer needed goes at once.
+- The archive sometimes sends PNG. Only JPEG and PNG are kept, under `<id>.jpg`
+  either way, and served with their real type.
+- A fetch cut short by a restart leaves an `<id>.part` file, removed at the next
+  look.
+- The page reads the covers folder once for the bands and once for the
+  notifications.
+- Measured in a temporary copy following six bands: a cover took about 2 seconds
+  from the archive, through 2 redirects, and about 4 milliseconds from Hayloft.

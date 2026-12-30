@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from mutagen.mp3 import MP3
 from mutagen.mp4 import MP4
 
-from app import albums, cookies, downloader, library, links, main, names, store, tags, trash
+from app import albums, cookies, covers, downloader, library, links, main, names, store, tags, trash
 
 HX = {"HX-Request": "true"}
 
@@ -30,6 +30,7 @@ class Pretend(unittest.TestCase):
         for target, name, value in [
             (store, "DATABASE", self.folder / "test.db"),
             (cookies, "COOKIES", self.folder / "cookies.txt"),
+            (covers, "FOLDER", self.folder / "covers"),
             (albums, "DOWNLOADS", self.folder),
             (library, "DOWNLOADS", self.folder),
             (trash, "DOWNLOADS", self.folder),

@@ -13,7 +13,7 @@ import time
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 
-from . import finder, musicbrainz, store, time_zone
+from . import covers, finder, musicbrainz, store, time_zone
 
 log = logging.getLogger("uvicorn.error")
 
@@ -82,6 +82,7 @@ def follow(artist: musicbrainz.Artist, patient: bool = False) -> None:
           "state": "held" if _coming(_date(album)) else "known"} for album in albums],
     )
     log.info("Following %s (%s), with %s studio albums", artist.name, artist.id, len(albums))
+    covers.wake()
 
 
 # --- Following bands whose albums are downloaded ----------------------------
@@ -151,6 +152,7 @@ def _follow_one(band: musicbrainz.Artist) -> None:
 def unfollow(band_id: str) -> None:
     store.unfollow(band_id)
     log.info("No longer following %s", band_id)
+    covers.wake()
 
 
 def followed() -> set[str]:
@@ -159,6 +161,7 @@ def followed() -> set[str]:
 
 def dismiss(band_id: str, album_id: str) -> None:
     store.set_album_state(band_id, album_id, "known")
+    covers.wake()
 
 
 def queued(search) -> None:
@@ -195,6 +198,12 @@ def notifications() -> list[Notification]:
     return found
 
 
+def covers_needed() -> set[str]:
+    """The albums whose covers the page shows: each band's latest, and the new ones."""
+    needed = {band.latest.id for band in bands() if band.latest}
+    return needed | {one.album.id for one in notifications()}
+
+
 def count() -> int:
     return store.count_new_albums()
 
@@ -214,6 +223,7 @@ def checking() -> bool:
 def start() -> None:
     threading.Thread(target=_every_night, name="following", daemon=True).start()
     threading.Thread(target=_follow_waiting, name="following on download", daemon=True).start()
+    covers.start(covers_needed)
     catch_up()
 
 
@@ -279,6 +289,7 @@ def check_all(pause: float = AGAIN) -> None:
         )
     finally:
         _checking.clear()
+        covers.wake()
 
 
 def check(band: musicbrainz.Artist) -> bool:
