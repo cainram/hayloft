@@ -60,9 +60,9 @@ document.addEventListener("click", (event) => {
 
 // Picking several things in the Loft, or all that is shown, to download as one zip
 // or trash. What is picked stays picked while searching or reviewing, even when it
-// isn't in the list just now. Download sends them as a form, as a whole Loft is too
+// isn't in the list just now. Save sends them as a form, as a whole Loft is too
 // long for a link. Each pick keeps what its box says when the album is incomplete,
-// such as "Paper Lanterns, 9 of 12 tracks", so the bar can say so before Download.
+// such as "Paper Lanterns, 9 of 12 tracks", so the bar can say so before Save.
 const picked = new Map();
 
 function incompletePicked() {

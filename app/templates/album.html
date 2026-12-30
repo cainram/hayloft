@@ -17,7 +17,7 @@
     {% endif %}
     <div class="row bottom">
       <div>
-        <a class="button main" href="/library/albums/{{ album.id }}/zip" download>Download</a>
+        <a class="button main" href="/library/albums/{{ album.id }}/zip" download>Save</a>
       </div>
       {% if album.retryable %}
       <button class="button" type="button" hx-post="/albums/{{ album.id }}/retry">Retry missing</button>
@@ -43,7 +43,7 @@
     </div>
     {% if track.status == "done" %}
     <span class="time">{{ track.size | file_size }}</span>
-    <a class="button" href="/library/{{ track.id }}/file" download>Download</a>
+    <a class="button" href="/library/{{ track.id }}/file" download>Save</a>
     {% endif %}
   </li>
   {% endfor %}
