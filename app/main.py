@@ -388,6 +388,13 @@ def find_album_on_youtube(
     return find_results(request)
 
 
+@app.post("/find/clear")
+def clear_find():
+    """Empties the Find page: its boxes and its results. The format stays."""
+    finder.clear()
+    return Response(headers={"HX-Redirect": "/find"})
+
+
 @app.post("/find/preview")
 def preview_found(
     source: Annotated[str, Form()],
