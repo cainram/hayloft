@@ -28,6 +28,7 @@ from fastapi.templating import Jinja2Templates
 from . import (
     albums,
     cookies,
+    covers,
     downloader,
     finder,
     following,
@@ -153,6 +154,7 @@ templates.env.globals["welcome_progress"] = welcome.progress
 templates.env.globals["choice_names"] = CHOICE_NAMES
 templates.env.globals["following_count"] = following.count
 templates.env.globals["followed_bands"] = following.followed
+templates.env.globals["saved_covers"] = covers.saved
 
 
 def list_context() -> dict:
@@ -266,6 +268,16 @@ def following_page(request: Request):
             "silent": following.silent(),
         },
     )
+
+
+@app.get("/following/covers/{album_id}")
+def following_cover(album_id: str):
+    """A cover saved for the Following page. The browser keeps it for a week."""
+    found = covers.picture(album_id)
+    if not found:
+        raise HTTPException(404, "That cover isn't saved.")
+    picture, kind = found
+    return Response(picture, media_type=kind, headers={"Cache-Control": "max-age=604800"})
 
 
 @app.delete("/following/{band_id}/{album_id}")

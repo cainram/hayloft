@@ -2,11 +2,12 @@
 {% from "_bands.html" import cover %}
 <section id="notifications"{% if swap %} hx-swap-oob="true"{% endif %}>
   {% if notifications %}
+  {% set saved = saved_covers() %}
   <h2>New albums</h2>
   <ul>
     {% for one in notifications %}
     <li>
-      {{ cover(one.album) }}
+      {{ cover(one.album, saved) }}
       <div class="about">
         <p class="title">{{ one.album.title }}</p>
         <p>{{ one.band_name }}</p>

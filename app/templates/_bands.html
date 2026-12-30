@@ -1,14 +1,20 @@
 {# The bands followed, in alphabetical order. #}
-{% macro cover(album) %}
-<div class="cover-thumb">{% if album %}<img src="https://coverartarchive.org/release-group/{{ album.id }}/front-250" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">{% endif %}</div>
+{# A cover saved on the server comes from there. One the archive has none for is
+   a gray square. One not saved yet still comes from the archive. #}
+{% macro cover(album, saved) %}
+<div class="cover-thumb">
+  {%- if album and saved.get(album.id) == "saved" %}<img src="/following/covers/{{ album.id }}" alt="" loading="lazy" onerror="this.remove()">
+  {%- elif album and saved.get(album.id) != "none" %}<img src="https://coverartarchive.org/release-group/{{ album.id }}/front-250" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
+  {%- endif %}</div>
 {% endmacro %}
 <section id="bands">
   {% if bands %}
+  {% set saved = saved_covers() %}
   <h2>Bands I follow</h2>
   <ul>
     {% for band in bands %}
     <li>
-      {{ cover(band.latest) }}
+      {{ cover(band.latest, saved) }}
       <div class="about">
         <p class="title">{{ band.name }}</p>
         {% if band.about %}<p class="detail">{{ band.about }}</p>{% endif %}

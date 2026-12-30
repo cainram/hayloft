@@ -225,6 +225,12 @@ The whole brief is in [`briefs/following.md`](briefs/following.md).
 - Find opens the Find page with the band and album searched, as usual. A
   notification clears itself when that album is queued from its search, or with
   Dismiss. The Loft and queue don't matter.
+- **Covers are kept on the server,** small copies in `data/covers`, so the page
+  loads quickly and asks no outside server each time. Each is fetched once, in
+  the background, one at a time; until then it comes from the Cover Art Archive.
+  An album with no cover is asked about again after a month. Covers no longer
+  shown are removed. The archive isn't MusicBrainz's own service, so this doesn't
+  take turns in its line.
 - The badge is black and gray like the Welcome badge, and gone at zero. No "Check
   now" buttons and no band photos. One line explains that MusicBrainz is kept by
   volunteers, so new albums can appear a few days late.
