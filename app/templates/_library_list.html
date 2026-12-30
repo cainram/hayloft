@@ -1,19 +1,33 @@
 {% import "_item.html" as show with context %}
 <section id="library">
+  {% if review %}
+  {# Only the incomplete albums checked. Trash keeps this list, through these. #}
+  <div id="reviewing" class="reviewing">
+    <button class="button" type="button" hx-get="/library/list" hx-include="#search"
+            hx-target="#library" hx-swap="outerHTML">← Back</button>
+    <p class="detail">{% if items %}{{ items | length }} incomplete {{ "album" if items | length == 1 else "albums" }}{% else %}None of the albums you checked are incomplete now.{% endif %}</p>
+    <input type="hidden" name="review" value="yes">
+    {% for one in only %}<input type="hidden" name="only" value="{{ one }}">{% endfor %}
+  </div>
+  {% endif %}
   {% if items %}
+  {% if not review %}
   <label class="detail count all"><input class="pick-all" type="checkbox" aria-label="Select all" autocomplete="off">
     {{ items | length }} {{ "item" if items | length == 1 else "items" }}</label>
+  {% endif %}
   <ul>
     {% for item in items %}
     <li>
-      <input class="pick" type="checkbox" value="{{ "album" if item.tracks is defined else "single" }}-{{ item.id }}" aria-label="Select {{ item.title }}" autocomplete="off">
+      <input class="pick" type="checkbox" value="{{ "album" if item.tracks is defined else "single" }}-{{ item.id }}" aria-label="Select {{ item.title }}" autocomplete="off"
+             {%- if item.tracks is defined and not item.complete %} data-incomplete="{{ item.title }}, {{ item.count }}"{% endif %}>
       {{ show.finished(item) }}
       <button class="button danger" type="button"
               hx-delete="/library{{ "?item=album-" if item.tracks is defined else "/" }}{{ item.id }}"
-              hx-include="#search" hx-target="#library" hx-swap="outerHTML">Trash</button>
+              hx-include="#search, #reviewing" hx-target="#library" hx-swap="outerHTML">Trash</button>
     </li>
     {% endfor %}
   </ul>
+  {% elif review %}
   {% elif q.strip() %}
   <p class="empty">Nothing matches “{{ q }}”.</p>
   {% else %}

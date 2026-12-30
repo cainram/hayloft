@@ -101,7 +101,8 @@ Changed only with the owner's agreement.
 - An incomplete album stays on the Download page until it is retried or
   removed. What did download is in the Loft, marked incomplete.
 - "Download" on the album's page sends the album folder as one zip, named
-  `Artist - Album.zip`, with "incomplete" in the name if it is.
+  `Artist - Album.zip`, with "incomplete" in the name if it is. A zip of several
+  things from the Loft never says so in its name: the Loft says it first.
 - **Checking the sound:** each track of an audio album has a play icon. A bar at
   the bottom shows the track, with a pause icon, a slider and a cross to close it.
   It goes on to the next track by itself and stops when the page is left. Nothing more: no
@@ -113,8 +114,13 @@ Changed only with the owner's agreement.
   `Band A, Band B.zip` for two (in alphabetical order), and for more the two
   shortest names and "more", such as `Low, Wire, more.zip`. Singles count for
   nothing, and capitals don't make a band different. With no band at all it is
-  "Hayloft.zip". "Trash" in the same bar moves them all to the Trash, after the
-  browser asks "are you sure?".
+  "Hayloft.zip", and it never says "incomplete". "Trash" in the same bar moves
+  them all to the Trash, after the browser asks "are you sure?".
+- **Incomplete albums among them:** as soon as one is checked, a red line beside
+  Download says so: "Incomplete: Album, 9 of 12 tracks" for one, "3 incomplete
+  albums" for more. Download still takes one click, with no question. "Review"
+  beside it shows only the incomplete albums checked, with "← Back" to the list as
+  it was; every check stays as it was meanwhile. Trash keeps the review list.
 - **Music videos:** YouTube sometimes puts music videos in an album's playlist.
   Their sound isn't the album's and can include intros and talking. The preview
   of an audio download warns about them, marks each one and offers Cancel, so

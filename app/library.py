@@ -85,7 +85,7 @@ def bundle(picked: list[str]) -> tuple[str, list[tuple[Path, str]]]:
     """
     files: list[tuple[Path, str]] = []
     bands: dict[str, str] = {}
-    taken, complete = set(), True
+    taken = set()
 
     def free(place: str, ending: str = "") -> str:
         """The same name twice becomes (2), also where capitals don't count."""
@@ -103,11 +103,17 @@ def bundle(picked: list[str]) -> tuple[str, list[tuple[Path, str]]]:
             folder = f"{names.safe(album.artist)}/{folder}"
             bands.setdefault(album.artist.casefold(), album.artist)
         files += albums.files(album, free(folder))
-        complete = complete and album.complete
     for row in singles:
         path = DOWNLOADS / row["path"]
         files.append((path, free(path.stem, path.suffix)))
 
     files = [(path, place) for path, place in files if path.is_file()]
     name = names.safe(_bands_name(list(bands.values()))) if bands else "Hayloft"
-    return f"{name}.zip" if complete else f"{name} - incomplete.zip", files
+    # The Loft says which are incomplete before this is downloaded, so the name doesn't.
+    return f"{name}.zip", files
+
+
+def incomplete(picked: list[str]) -> list[albums.Album]:
+    """The incomplete albums among those checked, for Review. Newest first."""
+    whole, _ = chosen(picked)
+    return sorted((album for album in whole if not album.complete), key=_added, reverse=True)
