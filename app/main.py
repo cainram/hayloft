@@ -611,15 +611,24 @@ def library_page(request: Request, q: str = ""):
 
 
 @app.get("/library/list")
-def library_list(request: Request, q: str = ""):
+def library_list(
+    request: Request, q: str = "", review: str = "", only: Annotated[list[str], Query()] = []
+):
+    """The Loft's list: what the search finds, or with review, only the incomplete
+    albums among those checked (only), until "Back"."""
+    items = library.incomplete(only) if review else library.search(q)
     return templates.TemplateResponse(
-        request, "_library_list.html", {"items": library.search(q), "q": q}
+        request, "_library_list.html", {"items": items, "q": q, "review": bool(review), "only": only}
     )
 
 
 @app.delete("/library")
 def delete_picked(
-    request: Request, item: Annotated[list[str], Query()] = [], q: str = ""
+    request: Request,
+    item: Annotated[list[str], Query()] = [],
+    q: str = "",
+    review: str = "",
+    only: Annotated[list[str], Query()] = [],
 ):
     """Moves everything that was checked in the Loft to the Trash."""
     whole, singles = library.chosen(item)
@@ -628,7 +637,7 @@ def delete_picked(
         trash.add_album(albums.get(album.id) or album)
     for row in singles:
         trash.add_download(row["id"])
-    return library_list(request, q)
+    return library_list(request, q, review, only)
 
 
 @app.delete("/library/{download_id}")

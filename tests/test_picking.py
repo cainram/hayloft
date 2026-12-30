@@ -83,11 +83,56 @@ class Picking(Pretend):
         self.assertEqual(len({file.casefold() for file in files}), 8)
         self.assertEqual(sum(" (2)/" in file for file in files), 4)
 
-    def test_incomplete_albums_say_so(self):
+    def test_incomplete_albums_are_named_as_usual(self):
         whole = self.album(title="Whole")
         self.broken = {"Second"}
-        name, _ = self.get(whole, self.album(title="Part"))
-        self.assertEqual(name, "The Band - incomplete.zip")
+        part = self.album(title="Part")
+        self.assertEqual(self.get(whole, part)[0], "The Band.zip")  # the Loft says so instead
+        self.assertEqual(self.get(whole, part, post=True)[0], "The Band.zip")
+        self.assertEqual(self.get(part)[0], "The Band.zip")
+        album_page = self.web.get(f"/library/albums/{part.removeprefix('album-')}/zip")
+        self.assertIn("incomplete.zip", album_page.headers["content-disposition"])
+
+    def test_the_boxes_say_which_are_incomplete(self):
+        whole = self.album(title="Whole")
+        self.broken = {"Second"}
+        part = self.album(title="Part")
+        page = self.web.get("/library").text
+        self.assertIn(f'value="{part}" aria-label="Select Part" autocomplete="off" data-incomplete="Part, 2 of 3 tracks"', page)
+        self.assertNotIn(f'value="{whole}" aria-label="Select Whole" autocomplete="off" data-incomplete', page)
+        self.assertIn('class="button review" type="button" hidden', page)
+
+    def test_review(self):
+        whole, clip = self.album(title="Whole"), self.single("Clip.mp4")
+        self.broken = {"Second"}
+        part, other, unpicked = (self.album(title=name) for name in ("Part", "Other", "Not picked"))
+        picked = [whole, clip, part, other]
+        page = self.web.get("/library/list", params={"review": "yes", "only": picked, "q": "zzz"}).text
+        for value in (part, other):
+            self.assertIn(f'type="checkbox" value="{value}"', page)
+        for value in (whole, clip, unpicked):
+            self.assertNotIn(f'type="checkbox" value="{value}"', page)
+        self.assertIn("2 incomplete albums", page)
+        self.assertIn("← Back", page)
+        self.assertNotIn("pick-all", page)
+        for value in picked:
+            self.assertIn(f'name="only" value="{value}"', page)
+
+        # Trash keeps the review, from a row or from the bar.
+        params = {"item": [part], "q": "", "review": "yes", "only": picked}
+        page = self.web.delete("/library", params=params, headers={"HX-Request": "true"}).text
+        self.assertIn("1 incomplete album<", page)
+        self.assertIn(f'type="checkbox" value="{other}"', page)
+        self.assertNotIn(f'type="checkbox" value="{part}"', page)
+        params["item"] = [other]
+        page = self.web.delete("/library", params=params, headers={"HX-Request": "true"}).text
+        self.assertIn("None of the albums you checked are incomplete now.", page)
+        self.assertNotIn("Nothing here yet", page)
+
+        # Back, or a search, is the usual list again.
+        page = self.web.get("/library/list", params={"q": ""}).text
+        self.assertNotIn('id="reviewing"', page)
+        self.assertIn(f'type="checkbox" value="{whole}"', page)
 
     def test_what_is_gone_is_left_out(self):
         self.assertEqual(self.get("album-99", "single-99", "nonsense")[0], 404)

@@ -59,15 +59,24 @@ document.addEventListener("click", (event) => {
 });
 
 // Picking several things in the Loft, or all that is shown, to download as one zip
-// or trash. What is picked stays picked while searching, even when it isn't in the
-// list just now. Download sends them as a form, as a whole Loft is too long for a link.
-const picked = new Set();
+// or trash. What is picked stays picked while searching or reviewing, even when it
+// isn't in the list just now. Download sends them as a form, as a whole Loft is too
+// long for a link. Each pick keeps what its box says when the album is incomplete,
+// such as "Paper Lanterns, 9 of 12 tracks", so the bar can say so before Download.
+const picked = new Map();
+
+function incompletePicked() {
+  return [...picked].filter(([, about]) => about).map(([item]) => item);
+}
 
 function showPicked() {
   const bar = document.getElementById("picked");
   if (!bar) return;
   const boxes = [...document.querySelectorAll(".pick")];
-  for (const box of boxes) box.checked = picked.has(box.value);
+  for (const box of boxes) {
+    box.checked = picked.has(box.value);
+    if (box.checked) picked.set(box.value, box.dataset.incomplete || ""); // it may be whole now
+  }
   const all = document.querySelector(".pick-all");
   if (all) {
     const shown = boxes.filter((box) => box.checked).length;
@@ -78,22 +87,27 @@ function showPicked() {
   bar.querySelector("p").textContent = `${picked.size} selected`;
   const items = picked.size === 1 ? "1 item" : `${picked.size} items`;
   bar.querySelector(".danger").setAttribute("hx-confirm", `Are you sure you want to move ${items} to the Trash?`);
+  const incomplete = [...picked.values()].filter(Boolean);
+  const line = bar.querySelector(".incomplete");
+  line.hidden = !incomplete.length;
+  line.textContent = incomplete.length === 1 ? `Incomplete: ${incomplete[0]}` : `${incomplete.length} incomplete albums`;
+  bar.querySelector(".review").hidden = !incomplete.length || !!document.getElementById("reviewing");
   const form = bar.querySelector("form");
   form.querySelectorAll("input").forEach((input) => input.remove());
-  for (const item of picked) {
+  for (const item of picked.keys()) {
     form.append(Object.assign(document.createElement("input"), { type: "hidden", name: "item", value: item }));
   }
+}
+function pick(box, on) {
+  if (on) picked.set(box.value, box.dataset.incomplete || "");
+  else picked.delete(box.value);
 }
 document.addEventListener("change", (event) => {
   if (event.target.matches(".pick-all")) {
     // Everything shown just now: the whole Loft, or what the search found.
-    for (const box of document.querySelectorAll(".pick")) {
-      if (event.target.checked) picked.add(box.value);
-      else picked.delete(box.value);
-    }
+    for (const box of document.querySelectorAll(".pick")) pick(box, event.target.checked);
   } else if (event.target.matches(".pick")) {
-    if (event.target.checked) picked.add(event.target.value);
-    else picked.delete(event.target.value);
+    pick(event.target, event.target.checked);
   } else return;
   showPicked();
 });

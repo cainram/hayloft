@@ -11,8 +11,11 @@
 <div id="picked" class="card row floating" hidden>
   <p role="status"></p>
   <button class="button clear" type="button">Clear</button>
-  <button class="button danger" type="button" hx-delete="/library" hx-vals="js:{item: [...picked]}"
-          hx-include="#search" hx-target="#library" hx-swap="outerHTML" hx-disabled-elt="this">Trash</button>
+  <button class="button danger" type="button" hx-delete="/library" hx-vals="js:{item: [...picked.keys()]}"
+          hx-include="#search, #reviewing" hx-target="#library" hx-swap="outerHTML" hx-disabled-elt="this">Trash</button>
+  <p class="problem incomplete" hidden></p>
+  <button class="button review" type="button" hidden hx-get="/library/list" hx-vals="js:{review: 'yes', only: incompletePicked()}"
+          hx-include="#search" hx-target="#library" hx-swap="outerHTML">Review</button>
   <form method="post" action="/library/zip"><button class="button main" type="submit">Download</button></form>
 </div>
 {% endblock %}
