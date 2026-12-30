@@ -57,6 +57,8 @@ its library and cookies are real.
   gone for good.
 - Actions are plain buttons, with those two in red. Use a drop-down menu only when
   there are too many to show.
+- Download means from YouTube to Hayloft. Save means from Hayloft to the owner's
+  computer. The one exception is "Get extension" in Settings.
 - Problems are reported in one clear sentence, not a wall of errors.
 - Never present an incomplete album or download as complete.
 

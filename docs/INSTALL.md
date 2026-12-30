@@ -57,7 +57,7 @@ such as `http://192.168.1.20`.
    few cards that explain how Hayloft works. Click **Got it** on each one.
 2. Click **Download** in the menu, paste a link to a YouTube video and click
    **Download**.
-3. When it's done, it moves to the **Loft**. Click **Download** there to save it
+3. When it's done, it moves to the **Loft**. Click **Save** there to save it
    to your computer.
 
 For an album, open the **Find** page and type the artist and the album, or only
@@ -83,9 +83,9 @@ them on your server and sends them only to YouTube.
 
 ## Taking your files elsewhere
 
-In Hayloft's **Loft**, click **Download** for a single file, or open an album or
-playlist and click **Download** at the top to get it all as one zip file. To
-get several at once, check their boxes and click **Download** in the bar that
+In Hayloft's **Loft**, click **Save** for a single file, or open an album or
+playlist and click **Save** at the top to get it all as one zip file. To
+get several at once, check their boxes and click **Save** in the bar that
 appears.
 
 To check how an album sounds first, open it and click the play icon beside a track.

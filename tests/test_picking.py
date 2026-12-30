@@ -103,7 +103,7 @@ class Picking(Pretend):
         self.assertIn('class="button review" type="button" hidden', page)
         bar = page[page.index('id="picked"'):]
         order = ['role="status"', 'class="problem incomplete"', 'class="button review"', 'class="button clear"',
-                 'class="button danger"', ">Download<"]
+                 'class="button danger"', ">Save<"]
         self.assertEqual([bar.index(part) for part in order], sorted(bar.index(part) for part in order))
 
     def test_review(self):
