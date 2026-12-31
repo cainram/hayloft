@@ -93,14 +93,17 @@ label, so compare track counts:
   dates are only a year. The album's first year is MusicBrainz's own, so the
   original doesn't need to be among the editions read. Without an edition of that
   year, the earliest year with one counts.
-- **The original's track count** is the fewest of those editions. A later edition
-  with as many tracks is standard too, such as a remaster.
-- **More tracks than the original,** in a later edition or one that says so, means
-  it isn't the standard edition. Call it "a deluxe edition" when its MusicBrainz
+- **A later edition** is standard too if it has as many tracks as one of those,
+  such as a remaster. YouTube Music's album often matches a later digital edition
+  rather than the first CD, whose hidden track may be listed at another length.
+- **More tracks than any edition of the first year,** in a later edition or one
+  that says so, means it isn't the standard edition, and the message compares it
+  with the longest of them. Call it "a deluxe edition" when its MusicBrainz
   title or note, or YouTube's title, says deluxe, beyond the album's own name (an
   album may be called Deluxe). Otherwise say "a longer edition".
-- **Fewer tracks than the original** isn't queued by itself either: "Only a
-  shorter edition was found: 9 tracks, and the original has 10".
+- **Fewer tracks than every edition of the first year** isn't queued by itself
+  either: "Only a shorter edition was found: 9 tracks, and the original has 10",
+  compared with the shortest of them.
 - Without a date on any edition, it can't be told: the album waits for review.
 
 To know about both editions, read all the YouTube Music results (at most
@@ -261,7 +264,7 @@ Anything agreed or found out while building goes here.
   would have waited because of the edition. In 7 of those, YouTube Music had the
   real original: a date of only "1994" sorts before "1994-07-05", and the first
   day's editions often list a hidden or bonus track. The owner agreed to the rule
-  above instead. With it, 34 are queued (one with a note that a deluxe edition
+  above instead. Measured again with the code, 34 are queued (one with a note that a deluxe edition
   is also available), 3 wait as true reissues with more or fewer tracks, and 2
   aren't on YouTube. None was a fan's playlist only, flawed, or unanswered, and
   the checks of lengths, hidden tracks and official editions stopped none.

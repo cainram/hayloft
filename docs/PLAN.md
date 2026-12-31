@@ -180,7 +180,7 @@ Changed only with the owner's agreement.
   isn't a flaw, so the mark stays green, and of two that fit as well the standard
   goes first. The standard edition is any that came out in the album's first
   year, unless it says deluxe, anniversary or such; a later one is standard too if
-  it has as many tracks.
+  it has as many tracks as one of those.
 - A mark to the left of each cover says how it fits: a spinner while checking, a
   green circle with a check mark when every track matches, a yellow triangle with
   an exclamation point when something differs, and a gray question mark when there

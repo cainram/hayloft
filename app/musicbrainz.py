@@ -321,11 +321,11 @@ def kind(edition: Edition, editions: list[Edition], title: str = "") -> Kind | N
     """Whether an edition is the standard one, or a deluxe, longer or shorter one.
 
     The original is what came out in the album's first year, without the words
-    of a deluxe edition. A first day often has several editions, some with a
-    hidden or bonus track, so any of that year counts as standard, and the fewest
-    tracks among them are the original's. Later editions are standard if they
-    have as many. The title is YouTube's, which may say deluxe too. None if
-    MusicBrainz doesn't say when any of them came out.
+    of a deluxe edition. A first year often has several editions, one with a
+    hidden track listed on its own, another with a bonus track, so any of them is
+    standard, and so is a later edition with as many tracks as one of them. The
+    title is YouTube's, which may say deluxe too. None if MusicBrainz doesn't say
+    when any of them came out.
     """
     same = [one for one in editions if one.group == edition.group and one.official and one.songs]
     plain = [one for one in same if not one.special and one.date]
@@ -333,17 +333,17 @@ def kind(edition: Edition, editions: list[Edition], title: str = "") -> Kind | N
     if not years:
         return None
     year = edition.year if edition.year in years else min(years)
-    original = min(len(one.songs) for one in plain if one.date[:4] == year)
+    counts = [len(one.songs) for one in plain if one.date[:4] == year]
     tracks = len(edition.songs)
     first = edition.official and not edition.special and edition.date[:4] == year
-    if first or tracks == original:
-        name = "standard"
-    elif tracks < original:
-        name = "shorter"
-    elif edition.deluxe or "deluxe" in _beyond(title, edition.album):
-        name = "deluxe"
+    if tracks < min(counts) and not first:
+        name, original = "shorter", min(counts)
+    elif tracks > max(counts) or (edition.special and tracks not in counts):
+        name, original = "longer", max(counts)
+        if edition.deluxe or "deluxe" in _beyond(title, edition.album):
+            name = "deluxe"
     else:
-        name = "longer"
+        name, original = "standard", min(counts)
     return Kind(name, tracks, original)
 
 

@@ -161,6 +161,11 @@ class Editions(unittest.TestCase):
 
     def test_a_later_edition_with_as_many_tracks_is_standard(self):
         self.assertEqual(self.kind(edition(10, ""), edition(10, "1994-07-05")), ("standard", 10))
+        # As many as any edition of the first year: here a cassette had one track less.
+        first = [edition(11, "1994"), edition(12, "1994-07-05")]
+        self.assertEqual(self.kind(edition(12, "2008-10-28"), *first), ("standard", 11))
+        self.assertEqual(self.kind(edition(13, "2008-10-28"), *first), ("longer", 12))
+        self.assertEqual(self.kind(edition(10, "2008-10-28"), *first), ("shorter", 11))
 
     def test_a_deluxe_edition(self):
         original = edition(10, "1994-07-05")
