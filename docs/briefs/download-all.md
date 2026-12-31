@@ -273,3 +273,16 @@ Anything agreed or found out while building goes here.
 - **Accepted:** a bonus-track edition from the album's first year, such as a
   Japanese one, counts as standard. YouTube Music rarely has those.
 - **On Find,** of two results that fit as well, the standard edition goes first.
+- **MusicBrainz is asked first,** before YouTube, so that when it is too busy no
+  request to YouTube is spent. An album with no track list on MusicBrainz says so
+  without searching YouTube, though "Nothing found on YouTube" comes first in the
+  table: that would take a search to tell, for an album that can't be queued
+  anyway.
+- **Matches with the green check that aren't sure enough** say why, in the place
+  of a flaw: "It matches only an unofficial edition", "MusicBrainz doesn't say
+  when its editions came out", "YouTube hides 1 of its tracks", or "A track's
+  length is unknown, so it can't be compared".
+- **A playlist YouTube couldn't read,** with nothing else to go on, is "Couldn't
+  check · YouTube couldn't be read", never "Nothing found".
+- **"Download all" again** leaves out albums the run already went through, until
+  they are dismissed. "Try again" is for those that couldn't be checked.

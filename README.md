@@ -17,7 +17,9 @@ It is made for one person, on a home network, using a desktop browser.
 
 - **Finds albums.** Type an artist and an album, or only the artist to pick from
   their studio albums. Hayloft searches YouTube and compares what it finds with
-  MusicBrainz, a free encyclopedia of music, track by track.
+  MusicBrainz, a free encyclopedia of music, track by track. "Download all" goes
+  through an artist's albums and queues those that match perfectly, leaving the
+  rest for you to look at, each saying why.
 - **Shows what's wrong before you download:** missing tracks, extra ones, or music
   videos in place of the album's own recordings.
 - **Takes care of YouTube's cookies.** YouTube often stops downloaders with

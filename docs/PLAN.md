@@ -163,7 +163,7 @@ Changed only with the owner's agreement.
 - With only an artist, it lists their studio albums with the year, oldest first:
   no live albums, compilations or singles. "Find" beside one searches for that
   album, and "All albums by …" goes back. Others with a similar name are offered
-  in one line. There is no button to download them all.
+  in one line. "Download all" queues the sure ones, as below.
 - Gentle: that list takes two requests to MusicBrainz and none to YouTube. The
   answers are remembered until a restart, and a picked album isn't looked up by
   name again.
@@ -188,7 +188,8 @@ Changed only with the owner's agreement.
 - If MusicBrainz doesn't know the name, it is asked again by the songs of the
   first candidate, because YouTube sees through spelling mistakes.
 - "Preview" opens the usual preview, so an album is always checked before it is
-  downloaded.
+  downloaded: by the owner, or by a perfect match of the standard edition on
+  YouTube Music.
 - What the search learned isn't asked again: the preview opens with
   MusicBrainz's details in place, and only the cover is still fetched. YouTube's
   own artist and year are looked up only if "YouTube" is chosen.
@@ -203,6 +204,45 @@ Changed only with the owner's agreement.
 - The format stays as it was last chosen there, until a restart.
 - One search at a time. It goes on when the page is left, and its results stay
   until the next search or a restart.
+
+### Download all
+
+The whole brief is in [`briefs/download-all.md`](briefs/download-all.md).
+
+- **The button,** "Download all", is beside Follow on an artist's list of albums,
+  where the artist MusicBrainz found is in view. It uses the format chosen above,
+  and isn't there when nothing is left to do. While it runs, "Stop" takes its
+  place: what is queued stays queued, and albums not checked yet go back to a
+  plain "Find". No new page, no "are you sure?" and no new setting.
+- **Albums go oldest first,** one at a time. Left out: those in the queue or the
+  Loft, also when incomplete; those not out yet; and those already gone through,
+  until dismissed. Starting another artist meanwhile puts theirs after these. It
+  goes on when the page is left, when "Clear" is clicked, and after a restart.
+- **Each album:** MusicBrainz is asked for its editions by the album's own id,
+  then YouTube Music is searched and its albums are read. Fans' playlists are
+  searched only when nothing can be queued, so most albums need fewer requests
+  than a Find. One request to YouTube at a time, with Find's pause, and while Find
+  is searching the run waits.
+- **Queued by itself only** when one of YouTube Music's own albums has Find's
+  green check, every length is known on both sides, YouTube hides no track, and
+  it matches an official standard edition. It is queued as the Download button
+  would, with MusicBrainz's details and cover, and its band is followed as usual.
+  Of two editions found, the standard is queued, and its card says "A deluxe
+  edition is also available: 24 tracks".
+- **The others wait for review,** with Find's yellow triangle, "Needs your review"
+  and the first reason that applies: only a deluxe, longer or shorter edition was
+  found (with both track counts), only a fan's playlist matches, the closest has a
+  flaw (as Find words it), nothing found on YouTube, or MusicBrainz has no track
+  list. Find works as normal, and Dismiss clears the note. Queuing the album from
+  its search clears it too.
+- **No answer is not "nothing":** when MusicBrainz is too busy or YouTube can't be
+  searched or read, the album says "Couldn't check", with Find's gray question
+  mark and "Try again". It is tried once more at the end of the run. If YouTube
+  can't be searched for two albums running, the run stops there, and the rest say
+  "Couldn't check".
+- **The list updates itself** while a run goes on, only where something changed,
+  so no button moves or goes dead under the mouse.
+- yt-dlp's update waits for a run, as for the nightly check.
 
 ### Following
 

@@ -1,5 +1,6 @@
 {# An artist's studio albums, on the Find page. Picking one searches for it. #}
 {% from "_held.html" import note, watch %}
+{% from "_marks.html" import mark %}
 {% macro follow(artist) %}
 {% if artist.id in followed_bands() %}
 <span class="detail following">Following</span>
@@ -13,6 +14,10 @@
 </form>
 {% endif %}
 {% endmacro %}
+{% set ready = search.known and not search.busy and not search.unreachable %}
+{% set runs = run_albums(search.known.id) if ready else {} %}
+{% set running = ready and run_running(search.known.id) %}
+{% set active = ["waiting", "checking", "queueing"] %}
 <div class="row artist-line">
 <p class="detail count" role="status">
   {%- if search.busy %}Asking MusicBrainz…
@@ -21,7 +26,26 @@
   {%- elif not search.albums %}No studio albums by {{ search.known.name }} on MusicBrainz. Check the spelling, or type an album too.
   {%- else %}{{ search.albums | length }} studio {{ "album" if search.albums | length == 1 else "albums" }} by <b>{{ search.known.name }}</b>{% if search.known.about %}, {{ search.known.about }}{% endif %}
   {%- endif %}</p>
-{% if search.known and not search.busy and not search.unreachable %}{{ follow(search.known) }}{% endif %}
+{% if ready %}
+<div class="artist-buttons">
+  {{ follow(search.known) }}
+  {# Swapped while a run goes on only when it changes, so it never goes dead under the mouse. #}
+  {% set shown = was_running | default(none) %}
+  <div id="{{ 'all-actions' if shown is none or (shown == '1') != running else 'all-actions-unchanged' }}" class="all-actions">
+    {% if running %}
+    <form hx-post="/find/all/stop" hx-target="#found" hx-swap="outerHTML">
+      <input type="hidden" name="artist_id" value="{{ search.known.id }}">
+      <button class="button" type="submit"><span>Stop</span><span class="busy">Stopping…</span></button>
+    </form>
+    {% elif run_to_do(search.known, search.albums) %}
+    <form hx-post="/find/all" hx-include="#find [name=audio_format]" hx-target="#found" hx-swap="outerHTML">
+      <input type="hidden" name="artist_id" value="{{ search.known.id }}">
+      <button class="button" type="submit"><span>Download all</span><span class="busy">Starting…</span></button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
 </div>
 {% if search.others %}
 <div class="others">
@@ -37,24 +61,57 @@
 {% endif %}
 <ul>
   {% for album in search.albums %}
-  <li>
+  {% set run = runs.get(album.id) %}
+  {% if run and run.state == "queued" and album.id not in held %}{% set run = none %}{% endif %}{# gone again #}
+  <li id="album-{{ album.id }}">
+    {% if runs %}
+    {% if not run or run.state == "waiting" %}<span class="mark"></span>
+    {% elif run.state in active %}{{ mark("checking", "Checking…") }}
+    {% elif run.state == "queued" %}{{ mark("fits", "In the queue") }}
+    {% elif run.state == "review" %}{{ mark("differs", "Needs your review") }}
+    {% else %}{{ mark("unknown", "Couldn't check") }}
+    {% endif %}
+    {% endif %}
     <div class="about">
       <p class="title">{{ album.title }}</p>
       <p class="detail">{{ album.year or "Year unknown" }}</p>
+      {% if run and (run.state != "queued" or run.note) %}
+      <p class="detail run">
+        {%- if run.state == "waiting" %}Waiting to be checked…
+        {%- elif run.state in active %}Checking…
+        {%- elif run.state == "review" %}<b>Needs your review</b> · {{ run.reason }}
+        {%- elif run.state == "unchecked" %}<b>Couldn't check</b> · {{ run.reason }}
+        {%- else %}{{ run.note }}
+        {%- endif %}</p>
+      {% endif %}
     </div>
     {{ note(album.id, held[album.id]) }}
+    {% if run and run.state in active %}
+    {% elif run and run.state == "unchecked" %}
+    <form hx-post="/find/all/{{ album.id }}/again" hx-target="#found" hx-swap="outerHTML">
+      <button class="button" type="submit">Try again</button>
+    </form>
+    {% else %}
     {% if album.id in held %}
     <a class="button" href="/library/albums/{{ held[album.id].id }}?back=find">Open</a>
-    {% else %}
+    {% endif %}
+    {% if album.id not in held or (run and run.note) %}
     <form hx-post="/find" hx-include="#find [name=audio_format]" hx-disabled-elt="find button">
       <input type="hidden" name="artist" value="{{ search.known.name }}">
       <input type="hidden" name="artist_id" value="{{ search.known.id }}">
       <input type="hidden" name="album" value="{{ album.title }}">
       <input type="hidden" name="album_id" value="{{ album.id }}">
-      <button class="button main" type="submit">Find</button>
+      <button class="button{% if album.id not in held %} main{% endif %}" type="submit">Find</button>
     </form>
+    {% endif %}
+    {% if run and (run.state == "review" or run.note) %}
+    <button class="button" type="button" hx-delete="/find/all/{{ album.id }}" hx-target="#found" hx-swap="outerHTML">Dismiss</button>
+    {% endif %}
     {% endif %}
   </li>
   {% endfor %}
 </ul>
 {{ watch(held) }}
+{# While Download all goes on, the albums still to check and the button above are kept up to date. #}
+<div id="run-watch"{% if running %} hx-get="/find/results?running=1" hx-trigger="every 2s" hx-swap="none"
+     hx-select-oob="#run-watch,#all-actions,#watch{% for id, one in runs.items() if one.state in active %},#album-{{ id }}{% endfor %}"{% endif %}></div>

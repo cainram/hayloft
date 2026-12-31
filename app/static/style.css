@@ -246,6 +246,10 @@ span.play { visibility: hidden; }
 #found ul { margin: 0; padding: 0; list-style: none; }
 #found .thumb { background: var(--line); }
 .held { flex: none; margin: 0 0.5rem; }
+.artist-buttons { display: flex; gap: 0.6rem; margin-left: auto; }
+.artist-buttons form, .all-actions { display: contents; }
+.detail.run b { font-weight: 600; color: var(--text); }
+span.mark { display: inline-block; }
 
 /* How well a result fits: checking, fits, differs or unknown */
 .mark { flex: none; width: 1.75rem; height: 1.75rem; margin-right: 0.15rem; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }

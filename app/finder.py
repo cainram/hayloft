@@ -43,6 +43,7 @@ class Result:
     picture: str = ""
     listing: albums.Listing | None = None
     dropped: bool = False  # can't be read, or is something else
+    unread: bool = False  # YouTube gave no answer for it, which says nothing either way
     matches: list[musicbrainz.Match] | None = None  # None until compared
     kind: musicbrainz.Kind | None = None  # which edition it is, once compared
 
@@ -147,6 +148,8 @@ _search: Search | Artist | None = None
 _artists: dict[str, list[musicbrainz.Artist]] = {}
 _albums: dict[str, list[musicbrainz.Album]] = {}
 _comparing = threading.Lock()
+# YouTube is asked one thing at a time: Find's search, or one of Download all's.
+turn = threading.Lock()
 _choice = "m4a"  # the format last used here, kept while going through a list
 _added = ""  # the album that was just queued, until the page has said so
 
@@ -190,16 +193,28 @@ def held() -> dict[str, albums.Album]:
     mine.sort(key=lambda album: (not album.pending, not album.complete))
     found = {}
     if isinstance(_search, Artist) and _search.known:
-        for wanted in _search.albums:
-            for album in mine:
-                if _is_it(album, wanted, _search.known.name):
-                    found[wanted.id] = album
-                    break
+        found = holding(_search.albums, _search.known.name, mine)
     elif isinstance(_search, Search):
         for album in reversed(mine):
             found[album.source] = album
         shown = {result.source for result in _search.shown}
         found = {source: album for source, album in found.items() if source in shown}
+    return found
+
+
+def holding(
+    wanted: list[musicbrainz.Album], artist: str, mine: list[albums.Album] | None = None
+) -> dict[str, albums.Album]:
+    """Which of an artist's albums Hayloft already has, by MusicBrainz's ids."""
+    if mine is None:
+        mine = [album for album in albums.every() if album.kind == "audio" and album.where]
+        mine.sort(key=lambda album: (not album.pending, not album.complete))
+    found = {}
+    for one in wanted:
+        for album in mine:
+            if _is_it(album, one, artist):
+                found[one.id] = album
+                break
     return found
 
 
@@ -219,6 +234,13 @@ def clear() -> None:
     global _search
     _search = None
     log.info("Find was cleared")
+
+
+def show(search: Search) -> None:
+    """Shows a search that was already done, such as one of Download all's."""
+    global _search
+    _search = search
+    log.info("Showing what was found already for %s - %s", search.artist, search.album)
 
 
 def start_artist(name: str, artist_id: str = "") -> Artist:
@@ -314,13 +336,14 @@ def _list_albums(
 
 def _look_on_youtube(search: Search) -> None:
     try:
-        search.results = _candidates(search)
-        search.searching = False
-        for result in search.results:
-            if search is not _search:
-                return
-            _read(search, result)
-            time.sleep(PAUSE)
+        with turn:
+            search.results = _candidates(search)
+            search.searching = False
+            for result in search.results:
+                if search is not _search:
+                    return
+                _read(search, result)
+                time.sleep(PAUSE)
     except Exception:  # whatever happens, the page must not wait forever
         log.exception("Finding an album failed")
         search.problem = "Something went wrong with this search. Try it again."
@@ -368,33 +391,41 @@ def _by_its_songs(search: Search, wanted: Callable[[], bool]) -> list[musicbrain
 
 def _candidates(search: Search) -> list[Result]:
     """What YouTube offers, without what is clearly something else."""
-    words = f"{search.artist} {search.album}"
     found, failed = [], 0
-    for address, most in (
-        (ALBUMS.format(quote_plus(words)), OFFICIAL),
-        (PLAYLISTS.format(quote_plus(f"{words} full album")), FANS),
-    ):
+    for fans in (False, True):
         try:
-            entries = _ask_search(address)
+            found += offers(search, fans, found)
         except yt_dlp.utils.YoutubeDLError as error:
             log.warning("YouTube search failed: %s", error)
             failed += 1
-            continue
-        good = []
-        for entry in entries:
-            result = Result(source=entry.get("id") or "", title=entry.get("title") or "")
-            if pictures := entry.get("thumbnails"):
-                result.picture = pictures[0]["url"]
-            if not result.source.startswith(("MPREb_", "OLAK5uy_")):
-                result.maker = entry.get("channel") or entry.get("uploader") or "someone"
-                if not musicbrainz.names_album(result.title, search.album):
-                    continue
-            if result.source and result.source not in [other.source for other in found + good]:
-                good.append(result)
-        found += good[:most]
     if failed == 2:
         search.problem = "YouTube couldn't be searched. Try again in a few minutes."
     return found
+
+
+def offers(search: Search, fans: bool, found: list[Result]) -> list[Result]:
+    """What one search offers: YouTube Music's albums, or fans' playlists.
+
+    Leaves out what is clearly something else, and what was found already.
+    Raises YoutubeDLError if YouTube can't be searched.
+    """
+    words = f"{search.artist} {search.album}"
+    if fans:
+        address, most = PLAYLISTS.format(quote_plus(f"{words} full album")), FANS
+    else:
+        address, most = ALBUMS.format(quote_plus(words)), OFFICIAL
+    good = []
+    for entry in _ask_search(address):
+        result = Result(source=entry.get("id") or "", title=entry.get("title") or "")
+        if pictures := entry.get("thumbnails"):
+            result.picture = pictures[0]["url"]
+        if not result.source.startswith(("MPREb_", "OLAK5uy_")):
+            result.maker = entry.get("channel") or entry.get("uploader") or "someone"
+            if not musicbrainz.names_album(result.title, search.album):
+                continue
+        if result.source and result.source not in [other.source for other in found + good]:
+            good.append(result)
+    return good[:most]
 
 
 def _ask_search(address: str) -> list[dict]:
@@ -406,11 +437,17 @@ def _ask_search(address: str) -> list[dict]:
         return [entry for entry in info.get("entries") or [] if entry]
 
 
+def read(search: Search, result: Result) -> None:
+    """Reads one candidate and compares it, if MusicBrainz has answered."""
+    _read(search, result)
+
+
 def _read(search: Search, result: Result) -> None:
     try:
         listing = albums.listing(result.source, "audio")
-    except LinkError:
+    except LinkError as error:
         result.dropped = True
+        result.unread = "couldn't be read" in str(error)
         return
     if not result.maker:
         # Only now is it known which album this is.
