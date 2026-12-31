@@ -1,0 +1,2 @@
+{% set waiting = review_count() %}
+<span id="find-count" class="badge" aria-label="{{ waiting }} albums need your review"{% if swap %} hx-swap-oob="true"{% endif %}>{{ waiting or "" }}</span>

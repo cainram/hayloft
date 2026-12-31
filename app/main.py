@@ -164,6 +164,8 @@ templates.env.globals["saved_covers"] = covers.saved
 templates.env.globals["run_albums"] = download_all.albums_of
 templates.env.globals["run_running"] = download_all.running
 templates.env.globals["run_to_do"] = download_all.to_do
+templates.env.globals["review_count"] = download_all.count
+templates.env.globals["reviews"] = download_all.reviews
 
 
 def list_context() -> dict:
@@ -378,7 +380,7 @@ def find_results(request: Request):
     return templates.TemplateResponse(
         request,
         "_found.html",
-        {"search": finder.current(), "held": finder.held(), "was_running": shown},
+        {"search": finder.current(), "held": finder.held(), "was_running": shown, "swap": True},
     )
 
 
@@ -394,7 +396,10 @@ def find_album_on_youtube(
     """Searches for an album, or with only an artist, lists their albums."""
     finder.remember_choice(audio_format)
     if artist.strip() and album.strip():
-        finder.start(artist, album, album_id, artist_id)
+        if album_id and (known := download_all.kept(album_id)):
+            finder.show(known)  # Download all read it already
+        else:
+            finder.start(artist, album, album_id, artist_id)
     elif artist.strip():
         finder.start_artist(artist, artist_id)
     if artist_id:  # picked from a list, so the boxes above it change too
