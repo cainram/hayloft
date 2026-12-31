@@ -33,6 +33,8 @@ REQUESTS = 9  # the most that one check may make, not counting second tries
 VARIOUS = "89ad4ac3-39f7-470e-963a-56509c546377"
 MOST_TRACKS = 200
 PICTURES = ("DVD", "Blu-ray", "VHS", "LaserDisc", "VCD")
+# Words that mark an edition as more than the album itself.
+SPECIAL = re.compile(r"\b(deluxe|expanded|anniversary|bonus|collectors?|special edition)\b")
 
 
 class Unreachable(Exception):
@@ -63,6 +65,33 @@ class Edition:
     has_cover: bool
     songs: list[Song]
     band: "Artist | None" = None  # the first artist credited, unless it is Various Artists
+    date: str = ""  # when this edition came out: 1994, 1994-07 or 1994-07-05
+    note: str = ""  # MusicBrainz's own note, such as "bonus track"
+    album: str = ""  # the album's own name, whatever this edition is called
+
+    @property
+    def special(self) -> bool:
+        """Whether it says it is a deluxe, anniversary or such edition."""
+        return bool(SPECIAL.search(_beyond(self.title, self.album) + " " + _words(self.note)))
+
+    @property
+    def deluxe(self) -> bool:
+        return "deluxe" in _beyond(self.title, self.album) + " " + _words(self.note)
+
+
+@dataclass(frozen=True)
+class Kind:
+    """How an edition compares with the album as it first came out."""
+
+    name: str  # standard, deluxe, longer or shorter
+    tracks: int
+    original: int  # how many tracks the original has
+
+    @property
+    def words(self) -> str:
+        """Such as "Deluxe edition, 14 more than the original"."""
+        gap = abs(self.tracks - self.original)
+        return f"{self.name.capitalize()} edition, {gap} {'fewer' if self.name == 'shorter' else 'more'} than the original"
 
 
 @dataclass(frozen=True)
@@ -288,6 +317,36 @@ def editions(
     return found
 
 
+def kind(edition: Edition, editions: list[Edition], title: str = "") -> Kind | None:
+    """Whether an edition is the standard one, or a deluxe, longer or shorter one.
+
+    The original is what came out in the album's first year, without the words
+    of a deluxe edition. A first year often has several editions, one with a
+    hidden track listed on its own, another with a bonus track, so any of them is
+    standard, and so is a later edition with as many tracks as one of them. The
+    title is YouTube's, which may say deluxe too. None if MusicBrainz doesn't say
+    when any of them came out.
+    """
+    same = [one for one in editions if one.group == edition.group and one.official and one.songs]
+    plain = [one for one in same if not one.special and one.date]
+    years = {one.date[:4] for one in plain}
+    if not years:
+        return None
+    year = edition.year if edition.year in years else min(years)
+    counts = [len(one.songs) for one in plain if one.date[:4] == year]
+    tracks = len(edition.songs)
+    first = edition.official and not edition.special and edition.date[:4] == year
+    if tracks < min(counts) and not first:
+        name, original = "shorter", min(counts)
+    elif tracks > max(counts) or (edition.special and tracks not in counts):
+        name, original = "longer", max(counts)
+        if edition.deluxe or "deluxe" in _beyond(title, edition.album):
+            name = "deluxe"
+    else:
+        name, original = "standard", min(counts)
+    return Kind(name, tracks, original)
+
+
 def names_album(title: str, album: str) -> bool:
     """Whether a title on YouTube holds the album's name, small slips allowed."""
     words = _plain(title).split()
@@ -397,6 +456,16 @@ def _groups_named(title: str, found: dict) -> list[str]:
     return [group for group, rank in ranks.items() if rank == top][:6]
 
 
+def _words(text: str) -> str:
+    return " ".join(re.findall(r"\w+", _without_accents(text)))
+
+
+def _beyond(title: str, album: str) -> str:
+    """A title's words without the album's name: an album may be called Deluxe."""
+    words, name = _words(title), _words(album)
+    return words.replace(name, "", 1).strip() if name else words
+
+
 def _clean_title(title: str) -> str:
     """Takes off notes such as (Deluxe Edition) and [Full Album]."""
     clean = re.sub(r"\s*[(\[][^)\]]*[)\]]", "", title)
@@ -456,6 +525,9 @@ def _edition(release: dict) -> Edition:
         has_cover=bool((release.get("cover-art-archive") or {}).get("front")),
         songs=songs,
         band=band_of(release),
+        date=release.get("date") or "",
+        note=release.get("disambiguation") or "",
+        album=group.get("title") or "",
     )
 
 

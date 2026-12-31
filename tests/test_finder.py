@@ -103,6 +103,23 @@ class Finding(Searching):
         self.assertEqual(page.count('class="mark differs"'), 3)
         self.assertIn("3 of 3 tracks · 1 extra track · 1 track may be another version", page)
 
+    def test_another_edition_says_so_and_the_standard_goes_first(self):
+        group = {"release-group": {"id": "g", "title": "Songs", "first-release-date": "1991-09-24"}}
+        self.held["MPREb_other"] = playlist(
+            "Album - Songs (Deluxe Edition)", "One", "Two", "Three", "Four", "Five"
+        ) | {"id": "OLAK5uy_other"}
+        self.editions = [
+            musicbrainz._edition(release("One", "Two", "Three", date="1991-09-24") | group),
+            musicbrainz._edition(release("One", "Two", "Three", "Four", "Five", name="Songs (Deluxe Edition)", date="2016") | group),
+        ]
+        found = self.find()
+        self.assertEqual(found[0], "OLAK5uy_right")
+        self.assertEqual(found[2], "OLAK5uy_other")  # after the fan's standard one
+        page = self.web.get("/find").text
+        self.assertIn("✓ 5 of 5 tracks · Deluxe edition, 2 more than the original", page)
+        self.assertIn("✓ 3 of 3 tracks<", page.replace("\n", "").replace(" <", "<"))
+        self.assertEqual(page.count('class="mark fits"'), 3)
+
     def test_without_musicbrainz(self):
         for self.editions, words in [(None, "too busy"), ([], "Not found on MusicBrainz")]:
             self.assertEqual(self.find(), ["OLAK5uy_right", "PL_short", "PL_whole", "PL_junk"])

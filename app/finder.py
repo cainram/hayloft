@@ -44,6 +44,7 @@ class Result:
     listing: albums.Listing | None = None
     dropped: bool = False  # can't be read, or is something else
     matches: list[musicbrainz.Match] | None = None  # None until compared
+    kind: musicbrainz.Kind | None = None  # which edition it is, once compared
 
     @property
     def match(self) -> musicbrainz.Match | None:
@@ -74,6 +75,11 @@ class Result:
             if not match.in_order:
                 found.append("different order")
         return found
+
+    @property
+    def other_edition(self) -> str:
+        """Such as "Deluxe edition, 14 more than the original". Not a flaw."""
+        return self.kind.words if self.kind and self.kind.name != "standard" else ""
 
     @property
     def distance(self) -> int:
@@ -119,7 +125,8 @@ class Search:
             return kept
         if self.compared:
             kept = [result for result in kept if result.match]
-        return sorted(kept, key=lambda result: result.distance)[:SHOWN]
+        # Of two that match as well, the standard edition goes first.
+        return sorted(kept, key=lambda result: (result.distance, bool(result.other_edition)))[:SHOWN]
 
 
 @dataclass
@@ -428,9 +435,21 @@ def _compare(search: Search, result: Result) -> None:
     """Runs once both the tracks and MusicBrainz's answer are there."""
     with _comparing:
         if result.listing and search.editions and result.matches is None:
-            result.matches = musicbrainz.best(
-                musicbrainz.compare(result.listing.tracks, search.editions)
-            )
+            every = musicbrainz.compare(result.listing.tracks, search.editions)
+            result.matches = musicbrainz.best(every)
+            result.kind = _kind(result, every, search.editions)
+
+
+def _kind(
+    result: Result, every: list[musicbrainz.Match], editions: list[musicbrainz.Edition]
+) -> musicbrainz.Kind | None:
+    """Which edition it is. If it fits a standard one as well as another, standard."""
+    if not (match := result.match):
+        return None
+    alike = [one for one in every if one.fit == match.fit and one.layout == match.layout]
+    kinds = [musicbrainz.kind(one.edition, editions, result.title) for one in [match, *alike]]
+    known = [one for one in kinds if one]
+    return next((one for one in known if one.name == "standard"), known[0] if known else None)
 
 
 def _report(search: Search) -> None:
