@@ -63,8 +63,8 @@ Changed only with the owner's agreement.
 ### Pages and theme
 
 - The black, white and gray look, and the menu bar with its dark theme switch.
-- Download page: the link box, and everything not finished. Stopped and failed
-  entries can be retried or removed.
+- Download page: the link box, and everything not finished, under "Currently
+  downloading". Stopped and failed entries can be retried or removed.
 - Loft page: finished downloads move here by themselves. Search by title,
   Save and Trash.
 - **Download and Save:** "Download" always means from YouTube to Hayloft: the

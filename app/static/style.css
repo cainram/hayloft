@@ -191,6 +191,7 @@ form.htmx-request .follow .busy { display: inline; }
 /* Lists */
 #list, #library, #trash { margin-top: 1.5rem; }
 #list h2 { margin-top: 2rem; }
+#list h2:first-child { margin-top: 0; }
 #trash .row { margin-bottom: 0.75rem; }
 #list ul, #library ul, #trash ul { margin: 0; padding: 0; list-style: none; }
 li { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.6rem; padding: 0.8rem 1rem; }

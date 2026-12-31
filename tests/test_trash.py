@@ -153,6 +153,7 @@ class Trash(Pretend):
 
     def test_recent_downloads(self):
         self.assertNotIn("Recent downloads", self.web.get("/download").text)
+        self.assertNotIn("Currently downloading", self.web.get("/download").text)
         songs = [self.single(f"Song {number}") for number in range(1, 10)]
         with store._connect() as db:  # finished at different times
             db.execute("UPDATE downloads SET finished_at = '2026-01-0' || id")
@@ -164,7 +165,13 @@ class Trash(Pretend):
         with store._connect() as db:  # an old one that was retried just now
             db.execute("UPDATE downloads SET finished_at = '2026-02-01' WHERE id = ?", songs[:1])
         self.assertEqual("".join(recent()), "19876543")
-        self.assertIn("Recent downloads", self.web.get("/download").text)
+        page = self.web.get("/download").text
+        self.assertIn("Recent downloads", page)
+        self.assertNotIn("Currently downloading", page)  # only when something is
+        store.add("waiting1", "video", "1080")
+        page = self.web.get("/download").text
+        self.assertLess(page.index("Currently downloading"), page.index("youtu.be/waiting1"))
+        self.assertLess(page.index("youtu.be/waiting1"), page.index("Recent downloads"))
 
     def test_an_incomplete_album_is_not_listed_twice(self):
         self.broken = {"Second"}
