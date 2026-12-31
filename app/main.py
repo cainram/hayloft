@@ -29,6 +29,7 @@ from . import (
     albums,
     cookies,
     covers,
+    download_all,
     downloader,
     finder,
     following,
@@ -78,9 +79,14 @@ async def lifespan(_: FastAPI):
         "yes" if cookies.status()["present"] else "none",
         file_size(shutil.disk_usage(DOWNLOADS).free),
     )
-    # yt-dlp's update restarts Hayloft, so not in the middle of the nightly check.
-    updates.start(wake=downloader.wake, idle=lambda: store.idle() and not following.checking())
+    # yt-dlp's update restarts Hayloft, so not in the middle of the nightly check,
+    # nor of Download all.
+    updates.start(
+        wake=downloader.wake,
+        idle=lambda: store.idle() and not following.checking() and not download_all.running(),
+    )
     following.start()
+    download_all.begin()
     yield
 
 
@@ -155,6 +161,9 @@ templates.env.globals["choice_names"] = CHOICE_NAMES
 templates.env.globals["following_count"] = following.count
 templates.env.globals["followed_bands"] = following.followed
 templates.env.globals["saved_covers"] = covers.saved
+templates.env.globals["run_albums"] = download_all.albums_of
+templates.env.globals["run_running"] = download_all.running
+templates.env.globals["run_to_do"] = download_all.to_do
 
 
 def list_context() -> dict:
@@ -363,8 +372,13 @@ def find_page(request: Request):
 
 @app.get("/find/results")
 def find_results(request: Request):
+    # While Download all runs, the page says what it showed, so that buttons
+    # which haven't changed aren't swapped under the mouse.
+    shown = request.query_params.get("running")
     return templates.TemplateResponse(
-        request, "_found.html", {"search": finder.current(), "held": finder.held()}
+        request,
+        "_found.html",
+        {"search": finder.current(), "held": finder.held(), "was_running": shown},
     )
 
 
@@ -385,6 +399,38 @@ def find_album_on_youtube(
         finder.start_artist(artist, artist_id)
     if artist_id:  # picked from a list, so the boxes above it change too
         return Response(headers={"HX-Redirect": "/find"})
+    return find_results(request)
+
+
+@app.post("/find/all")
+def download_all_albums(
+    request: Request,
+    artist_id: Annotated[str, Form(max_length=36)],
+    audio_format: Annotated[Literal["m4a", "mp3"], Form()] = "m4a",
+):
+    """Goes through the artist's albums on the page, and queues the sure ones."""
+    finder.remember_choice(audio_format)
+    search = finder.current()
+    if isinstance(search, finder.Artist) and search.known and search.known.id == artist_id:
+        download_all.start(search.known, search.albums, audio_format)
+    return find_results(request)
+
+
+@app.post("/find/all/stop")
+def stop_download_all(request: Request, artist_id: Annotated[str, Form(max_length=36)]):
+    download_all.stop(artist_id)
+    return find_results(request)
+
+
+@app.post("/find/all/{album_id}/again")
+def check_album_again(request: Request, album_id: str):
+    download_all.try_again(album_id)
+    return find_results(request)
+
+
+@app.delete("/find/all/{album_id}")
+def dismiss_album_review(request: Request, album_id: str):
+    download_all.dismiss(album_id)
     return find_results(request)
 
 
@@ -502,6 +548,8 @@ def add_album(
         downloader.wake()
         following.queued(preview.search)
         following.downloaded(preview)
+        if preview.group:
+            download_all.queued_by_hand(preview.group)
         if preview.back == "/find":  # there may be more to pick there
             finder.added(preview, title.strip() or preview.title)
             return Response(headers={"HX-Redirect": "/find"})

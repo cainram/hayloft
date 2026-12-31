@@ -82,6 +82,23 @@ CREATE TABLE IF NOT EXISTS band_albums (
 # Bands unfollowed on purpose, so downloading one of their albums won't follow them again.
 UNFOLLOWED = "CREATE TABLE IF NOT EXISTS unfollowed (id TEXT PRIMARY KEY)"
 
+# The albums "Download all" goes through, one at a time, and what came of each.
+RUN = """
+CREATE TABLE IF NOT EXISTS run_albums (
+    album      TEXT PRIMARY KEY,                 -- MusicBrainz's id for it
+    artist_id  TEXT NOT NULL,
+    artist     TEXT NOT NULL,
+    title      TEXT NOT NULL,
+    date       TEXT NOT NULL,
+    choice     TEXT NOT NULL,                    -- m4a or mp3
+    place      INTEGER NOT NULL,                 -- its turn
+    state      TEXT NOT NULL DEFAULT 'waiting',  -- or checking, queueing, queued, review, unchecked
+    reason     TEXT NOT NULL DEFAULT '',         -- why it waits for review, or wasn't checked
+    note       TEXT NOT NULL DEFAULT '',         -- such as a deluxe edition being available too
+    tries      INTEGER NOT NULL DEFAULT 0        -- checks that got no answer
+)
+"""
+
 SETTINGS = "CREATE TABLE IF NOT EXISTS settings (name TEXT PRIMARY KEY, value TEXT)"
 
 
@@ -108,6 +125,7 @@ def prepare() -> bool:
         db.execute(BAND_ALBUMS)
         db.execute(UNFOLLOWED)
         db.execute(SETTINGS)
+        db.execute(RUN)
         # Records made before these columns existed need them added.
         columns = {row["name"] for row in db.execute("PRAGMA table_info(downloads)")}
         for name, kind in [
@@ -125,6 +143,13 @@ def prepare() -> bool:
                 db.execute(f"ALTER TABLE albums ADD COLUMN {name} TEXT NOT NULL DEFAULT ''")
         # Anything cut off by a restart goes back in the queue.
         db.execute("UPDATE downloads SET status = 'waiting' WHERE status = 'working'")
+        # And Download all carries on. An album that went in the queue just
+        # before the restart is not queued again.
+        db.execute(
+            "UPDATE run_albums SET state = 'queued' WHERE state = 'queueing'"
+            " AND album IN (SELECT album_group FROM albums)"
+        )
+        db.execute("UPDATE run_albums SET state = 'waiting' WHERE state IN ('checking', 'queueing')")
     return new
 
 
@@ -501,3 +526,95 @@ def count_new_albums() -> int:
             " WHERE state = 'new'"
         ).fetchone()[0]
 
+
+
+# --- Download all ----------------------------------------------------------
+
+
+def run_add(artist_id: str, artist: str, albums: list[tuple[str, str, str]], choice: str) -> None:
+    """Gives each album (id, title, date) its turn, after those already waiting."""
+    with _connect() as db:
+        place = db.execute("SELECT COALESCE(MAX(place), 0) FROM run_albums").fetchone()[0]
+        for album, title, date in albums:
+            place += 1
+            db.execute(
+                "INSERT OR REPLACE INTO run_albums (album, artist_id, artist, title, date, choice, place)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (album, artist_id, artist, title, date, choice, place),
+            )
+
+
+def run_albums(artist_id: str | None = None) -> list[sqlite3.Row]:
+    with _connect() as db:
+        if artist_id is None:
+            return db.execute("SELECT * FROM run_albums ORDER BY place").fetchall()
+        return db.execute(
+            "SELECT * FROM run_albums WHERE artist_id = ? ORDER BY place", (artist_id,)
+        ).fetchall()
+
+
+def run_album(album: str) -> sqlite3.Row | None:
+    with _connect() as db:
+        return db.execute("SELECT * FROM run_albums WHERE album = ?", (album,)).fetchone()
+
+
+def run_next() -> sqlite3.Row | None:
+    """The album whose turn it is, now marked as being checked."""
+    with _connect() as db:
+        row = db.execute(
+            "SELECT * FROM run_albums WHERE state = 'waiting' ORDER BY place LIMIT 1"
+        ).fetchone()
+        if row:
+            db.execute("UPDATE run_albums SET state = 'checking' WHERE album = ?", (row["album"],))
+        return row
+
+
+def run_set(album: str, state: str, reason: str = "", note: str = "", tries: int | None = None) -> bool:
+    """Says what came of an album. False if it was stopped or dismissed meanwhile."""
+    with _connect() as db:
+        changed = db.execute(
+            "UPDATE run_albums SET state = ?, reason = ?, note = ?, tries = COALESCE(?, tries)"
+            " WHERE album = ?",
+            (state, reason, note, tries, album),
+        )
+        return changed.rowcount > 0
+
+
+def run_forget(album: str) -> None:
+    with _connect() as db:
+        db.execute("DELETE FROM run_albums WHERE album = ?", (album,))
+
+
+def run_stop(artist_id: str) -> None:
+    """Albums not checked yet go back to a plain Find."""
+    with _connect() as db:
+        db.execute(
+            "DELETE FROM run_albums WHERE artist_id = ? AND state IN ('waiting', 'checking')",
+            (artist_id,),
+        )
+
+
+def run_give_up(reason: str) -> None:
+    """Marks every album still waiting as not checked, without another try."""
+    with _connect() as db:
+        db.execute(
+            "UPDATE run_albums SET state = 'unchecked', reason = ?, tries = 2 WHERE state = 'waiting'",
+            (reason,),
+        )
+
+
+def run_again() -> int:
+    """Albums that got no answer once get one more turn. Says how many."""
+    with _connect() as db:
+        return db.execute(
+            "UPDATE run_albums SET state = 'waiting' WHERE state = 'unchecked' AND tries = 1"
+        ).rowcount
+
+
+def run_reviews() -> list[sqlite3.Row]:
+    """How many albums wait for review, by artist."""
+    with _connect() as db:
+        return db.execute(
+            "SELECT artist_id, artist, COUNT(*) AS waiting FROM run_albums"
+            " WHERE state = 'review' GROUP BY artist_id ORDER BY MIN(place)"
+        ).fetchall()
