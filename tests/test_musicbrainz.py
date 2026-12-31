@@ -124,6 +124,78 @@ class Comparing(unittest.TestCase):
         self.assertEqual(len(musicbrainz._edition(item).songs), 2)
 
 
+def edition(count, date, title="Songs", note="", first="1994-07-05", group="g"):
+    """An edition of the invented album Songs, with that many tracks."""
+    return musicbrainz._edition(release(
+        *(f"Song {number}" for number in range(1, count + 1)), name=title, date=date,
+        disambiguation=note, **{"release-group": {"id": group, "title": "Songs", "first-release-date": first}},
+    ))
+
+
+class Editions(unittest.TestCase):
+    def kind(self, chosen, *others, title=""):
+        found = musicbrainz.kind(chosen, [chosen, *others], title)
+        return found and (found.name, found.original)
+
+    def test_an_edition_keeps_its_own_date(self):
+        found = edition(12, "2019-05-31")
+        self.assertEqual((found.date, found.year, found.album), ("2019-05-31", "1994", "Songs"))
+
+    def test_any_edition_of_the_first_year_is_standard(self):
+        # The first day had editions with a hidden track split off, and a bonus track.
+        first = [edition(16, "1994-07-05"), edition(17, "1994-07-05"), edition(18, "1994")]
+        for one in first:
+            self.assertEqual(self.kind(one, *first), ("standard", 16))
+
+    def test_a_date_with_only_the_year_is_still_that_year(self):
+        cassette, cd = edition(11, "1994"), edition(12, "1994-07-05")
+        self.assertEqual(self.kind(cd, cassette), ("standard", 11))
+
+    def test_later_editions_with_more_or_fewer_tracks(self):
+        original = edition(19, "1994-07-05")
+        longer, shorter = edition(21, "2000"), edition(17, "2014-08-19", note="remastered")
+        self.assertEqual(self.kind(longer, original), ("longer", 19))
+        self.assertEqual(self.kind(shorter, original), ("shorter", 19))
+        self.assertEqual(musicbrainz.kind(longer, [original, longer]).words, "Longer edition, 2 more than the original")
+        self.assertEqual(musicbrainz.kind(shorter, [original, shorter]).words, "Shorter edition, 2 fewer than the original")
+
+    def test_a_later_edition_with_as_many_tracks_is_standard(self):
+        self.assertEqual(self.kind(edition(10, ""), edition(10, "1994-07-05")), ("standard", 10))
+
+    def test_a_deluxe_edition(self):
+        original = edition(10, "1994-07-05")
+        deluxe = edition(24, "2019", title="Songs (25th Anniversary Deluxe Edition)")
+        self.assertEqual(self.kind(deluxe, original), ("deluxe", 10))
+        self.assertEqual(musicbrainz.kind(deluxe, [original, deluxe]).words, "Deluxe edition, 14 more than the original")
+        # A deluxe edition the same day isn't the original either.
+        same_day = edition(14, "1994-07-05", note="deluxe")
+        self.assertEqual(self.kind(same_day, original), ("deluxe", 10))
+        # YouTube's title can say so too.
+        self.assertEqual(self.kind(edition(14, "2019"), original, title="Songs (Deluxe)"), ("deluxe", 10))
+        self.assertEqual(self.kind(edition(14, "2019"), original, title="Songs"), ("longer", 10))
+
+    def test_an_album_called_deluxe(self):
+        def called(count, date, title):
+            found = edition(count, date, title=title)
+            found.album = "Deluxe"
+            return found
+        original = called(12, "1994-07-05", "Deluxe")
+        self.assertEqual(self.kind(original, called(11, "1994", "Deluxe")), ("standard", 11))
+        self.assertEqual(self.kind(called(16, "2019", "Deluxe (Deluxe Edition)"), original), ("deluxe", 12))
+
+    def test_without_the_first_year_the_earliest_known_counts(self):
+        self.assertEqual(self.kind(edition(12, "1997"), edition(13, "2005")), ("standard", 12))
+
+    def test_unofficial_and_other_albums_dont_count(self):
+        bootleg = edition(9, "1994-07-05")
+        bootleg.official = False
+        elsewhere = edition(8, "1994-07-05", group="other")
+        self.assertEqual(self.kind(edition(10, "1994-07-05"), bootleg, elsewhere), ("standard", 10))
+
+    def test_without_any_dates_nobody_can_tell(self):
+        self.assertIsNone(self.kind(edition(10, ""), edition(12, "")))
+
+
 class Asking(unittest.TestCase):
     def setUp(self):
         self.now, self.asked, self.answers = 100.0, [], []

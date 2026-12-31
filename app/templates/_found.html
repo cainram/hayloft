@@ -54,7 +54,8 @@
         <p class="verdict{% if match and match.perfect and not flaws %} good{% elif flaws or (match and match.missing) %} problem{% else %} detail{% endif %}">
           {%- if match and match.perfect and not flaws %}✓ {% endif %}
           {%- if match %}{{ match.pairs | length }} of {{ match.edition.songs | length }} tracks{% else %}{{ count }} track{{ "" if count == 1 else "s" }}{% endif %}
-          {%- for flaw in flaws %} · {{ flaw }}{% endfor %}</p>
+          {%- for flaw in flaws %} · {{ flaw }}{% endfor %}
+          {%- if result.other_edition %} · {{ result.other_edition }}{% endif %}</p>
         {% endif %}
       </div>
       {{ note(result.source, held[result.source]) }}

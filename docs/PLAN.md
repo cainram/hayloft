@@ -175,6 +175,12 @@ Changed only with the owner's agreement.
   tracks" or "11 of 12 tracks · 1 music video".
 - Results show at once and are marked "Checking…" until they are compared. Then
   the best goes first, and what isn't the album is left out.
+- A result that isn't the standard edition says so, such as "24 of 24 tracks ·
+  Deluxe edition, 14 more than the original", or a longer or shorter edition. It
+  isn't a flaw, so the mark stays green, and of two that fit as well the standard
+  goes first. The standard edition is any that came out in the album's first
+  year, unless it says deluxe, anniversary or such; a later one is standard too if
+  it has as many tracks.
 - A mark to the left of each cover says how it fits: a spinner while checking, a
   green circle with a check mark when every track matches, a yellow triangle with
   an exclamation point when something differs, and a gray question mark when there
