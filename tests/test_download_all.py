@@ -360,3 +360,69 @@ class Reviews(Running):
             self.web.post(answer.headers["HX-Redirect"], data={"title": "Flawed"}, headers=HX)
         self.assertEqual(list(self.rows()), ["Nothing"])
         self.assertEqual(download_all.count(), 1)
+
+
+class GettingBack(Running):
+    def setUp(self):
+        super().setUp()
+        self.album("Songs", music=[listing("songs", *SONGS)])
+        self.album("Flawed", music=[listing("flawed", "One", "Two")], fans=[listing("fan", "One", "Two", maker="Some Fan")])
+        self.album("Nothing")
+        self.start()
+        self.go()
+
+    def test_the_number_beside_find_counts_only_reviews(self):
+        page = self.web.get("/download").text
+        self.assertIn('id="find-count" class="badge" aria-label="2 albums need your review">2<', page)
+        page = self.web.delete("/find/all/Nothing", headers=HX).text
+        self.assertIn('id="find-count" class="badge" aria-label="1 albums need your review" hx-swap-oob="true">1<', page)
+        self.web.delete("/find/all/Flawed", headers=HX)
+        self.assertIn('aria-label="0 albums need your review"></span>', self.web.get("/download").text)
+
+    def test_a_line_leads_back_to_the_reviews(self):
+        page = self.web.get("/find").text
+        self.assertNotIn("need your review.", page)  # the list is showing
+        self.web.post("/find/clear", headers=HX)
+        page = self.web.get("/find").text
+        self.assertIn("2 albums by <b>The Band</b> need your review.", page)
+        self.assertIn(">Show albums<", page)
+        answer = self.web.post("/find", data={"artist": "The Band", "artist_id": "a1"}, headers=HX)
+        self.assertEqual(answer.headers["HX-Redirect"], "/find")
+        self.assertNotIn("need your review.", self.web.get("/find").text)
+        self.web.delete("/find/all/Nothing", headers=HX)
+        self.web.post("/find/clear", headers=HX)
+        self.assertIn("1 album by <b>The Band</b> needs your review.", self.web.get("/find").text)
+
+    def test_find_shows_what_the_run_read_without_asking_again(self):
+        asked = len(self.searched)
+        with mock.patch.object(albums, "_ask_youtube", side_effect=AssertionError("asked YouTube")):
+            self.web.post("/find", data={"artist": "The Band", "artist_id": "a1", "album": "Flawed", "album_id": "Flawed"}, headers=HX)
+            page = self.web.get("/find").text
+        self.assertEqual(len(self.searched), asked)
+        self.assertIn("Compared with MusicBrainz", page)
+        self.assertIn("2 of 3 tracks", page)
+        self.assertIn("Playlist by Some Fan", page)
+        self.assertIn("← All albums by The Band", page)
+        answer = self.web.post("/find/preview", data={"source": "OLAK5uy_flawed"}, headers=HX)
+        with mock.patch.object(albums, "cover_of", lambda _: None):
+            self.web.post(answer.headers["HX-Redirect"], data={"title": "Flawed"}, headers=HX)
+        self.assertEqual(download_all.count(), 1)
+        self.assertIsNone(download_all.kept("Flawed"))
+
+    def test_after_a_restart_find_searches_as_normal(self):
+        download_all._kept.clear()
+        asked = len(self.searched)
+        self.web.post("/find", data={"artist": "The Band", "artist_id": "a1", "album": "Flawed", "album_id": "Flawed"}, headers=HX)
+        for _ in range(200):
+            if not finder.current().busy:
+                break
+            time.sleep(0.02)
+        self.assertGreater(len(self.searched), asked)
+
+    def test_only_the_last_few_are_kept(self):
+        for number in range(download_all.KEPT + 2):
+            self.album(f"More {number}")
+        self.start()
+        self.go()
+        self.assertEqual(len(download_all._kept), download_all.KEPT)
+        self.assertIsNone(download_all.kept("Flawed"))

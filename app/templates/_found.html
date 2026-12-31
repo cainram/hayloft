@@ -2,6 +2,20 @@
 {% from "_held.html" import note, watch %}
 {% from "_marks.html" import mark %}
 <section id="found"{% if search and search.busy %} hx-get="/find/results" hx-trigger="every 1s" hx-swap="outerHTML"{% endif %}>
+  {# The way back to albums that Download all left for review. #}
+  {% for one in reviews() %}
+  {% if not (search and search.albums is defined and search.known and search.known.id == one.artist_id) %}
+  <div class="card row notice reviews">
+    <p>{{ one.waiting }} album{{ "s" if one.waiting != 1 }} by <b>{{ one.artist }}</b> need{{ "s" if one.waiting == 1 }} your review.</p>
+    <form hx-post="/find" hx-include="#find [name=audio_format]">
+      <input type="hidden" name="artist" value="{{ one.artist }}">
+      <input type="hidden" name="artist_id" value="{{ one.artist_id }}">
+      <button class="button" type="submit">Show albums</button>
+    </form>
+  </div>
+  {% endif %}
+  {% endfor %}
+  {% if swap %}{% include "_find_count.html" %}{% endif %}
   {% if search and search.albums is defined %}
   {% include "_artist.html" %}
   {% elif search %}
